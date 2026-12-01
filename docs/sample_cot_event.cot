@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<event version="2.0" uid="TRACK-6" type="a-u-G" time="2026-01-01T00:01:00Z" start="2026-01-01T00:01:00Z" stale="2026-01-01T00:01:30Z" how="m-g">
+  <point lat="37.429503" lon="-122.365325" hae="9999999.0" ce="9999999.0" le="9999999.0"/>
+  <detail>
+    <contact callsign="TRACK-6"/>
+    <track course="242.3" speed="3.90"/>
+    <remarks>fused multi-source track picture</remarks>
+  </detail>
+</event>

@@ -14,12 +14,10 @@ using Frame = std::array<std::uint8_t, 14>;
 constexpr int kAirbornePositionTypeCode = 11;
 
 // Mode S CRC-24: generator polynomial 0xFFF409, computed bit by bit over
-// the first 88 bits (DF+CA+ICAO+ME) with a standard LFSR, the same
-// algorithm the telemetry-ground-station sibling's modes_crc24.hpp uses
-// for the same message type. Believed correct per widely published Mode S
-// documentation; validated here by round trip and by an independent
-// Python re-implementation, not against externally captured RF (see
-// README "Honest framing").
+// the first 88 bits (DF+CA+ICAO+ME) with a standard LFSR, from the
+// published Mode S documentation. Validated by round trip and by an
+// independent Python re-implementation checked against ground truth, not
+// against externally captured RF (see DESIGN.md, "Scope").
 std::uint32_t crc24(const Frame& frame);
 
 // Encodes a synthetic DF17 airborne-position frame: `icao24` the 24-bit

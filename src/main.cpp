@@ -6,23 +6,24 @@
 // Subcommands:
 //   record <out.log> <num_scans> [num_targets=500] [seed=1]
 //     Runs the live simulator through the pipeline and writes every scan's
-//     raw detections to out.log (the "recorded scans" claim's input).
-//   track <in.log> <out_tracks.log>
-//     Reads a recorded or scenario log, runs the real tracker, writes the
+//     raw detections to out.log.
+//   track <in.log> <out_tracks.log> [--cost=mahalanobis]
+//     Reads a recorded or scenario log, runs the tracker, writes the
 //     canonical per-scan track-history log, prints the SHA-256 of it. This
-//     is also what the Python oracle comparison feeds through: the same
+//     is also what the Python oracle comparisons feed through: the same
 //     scenario file, the same canonical output format, two independent
-//     implementations.
+//     implementations. --cost=mahalanobis selects the old d^2-only
+//     assignment cost (see tracker.hpp) for the continuity comparison.
 //   verify-replay <in.log>
 //     Runs `track` twice over the same input and compares the two SHA-256
-//     digests: the bit-for-bit replay claim.
-//   latency-bench <num_scans=10000> [num_targets=500] [seed=1]
+//     digests (bit-for-bit replay).
+//   latency-bench <num_scans=10000> [num_targets=500] [seed=1] [--cost=mahalanobis]
 //     Reports the true max (not a percentile) per-scan latency.
 //   soak <num_scans=21600> [num_targets=500] [seed=1]
 //     Runs num_scans back to back on a VirtualClock (no real sleeping)
 //     while still measuring true wall-clock compute time per scan against a
-//     1.0s deadline budget. See clock.hpp for why that is an honest
-//     fast-forward and not a shortcut on the deadline check.
+//     1.0s deadline budget. See clock.hpp for why the fast-forward does
+//     not weaken the deadline check.
 
 #include <algorithm>
 #include <atomic>
@@ -180,7 +181,14 @@ int cmd_record(int argc, char** argv) {
 
 int cmd_track(int argc, char** argv) {
     if (argc < 4) {
-        std::cerr << "usage: radar_cli track <in.log> <out_tracks.log>\n";
+        std::cerr << "usage: radar_cli track <in.log> <out_tracks.log> [--cost=mahalanobis]\n";
+        return 2;
+    }
+    radar::TrackerParams params = default_tracker_params();
+    if (argc > 4 && std::string(argv[4]) == "--cost=mahalanobis") {
+        params.cost = radar::AssociationCost::kMahalanobis;
+    } else if (argc > 4) {
+        std::cerr << "unknown option " << argv[4] << "\n";
         return 2;
     }
     auto in = std::make_shared<std::ifstream>(argv[2]);
@@ -196,7 +204,7 @@ int cmd_track(int argc, char** argv) {
 
     PipelineOptions opts;
     opts.track_log = &out;
-    PipelineStats stats = run_pipeline(file_producer(in), default_tracker_params(), opts, false);
+    PipelineStats stats = run_pipeline(file_producer(in), params, opts, false);
 
     std::cout << "processed " << stats.scans_processed << " scans from " << argv[2] << "\n";
     std::cout << "track-history sha256: " << stats.final_hash << "\n";
@@ -234,6 +242,13 @@ int cmd_latency_bench(int argc, char** argv) {
     std::uint64_t num_scans = argc > 2 ? std::stoull(argv[2]) : 10000;
     int num_targets = argc > 3 ? std::stoi(argv[3]) : 500;
     unsigned seed = argc > 4 ? static_cast<unsigned>(std::stoul(argv[4])) : 1u;
+    radar::TrackerParams params = default_tracker_params();
+    if (argc > 5 && std::string(argv[5]) == "--cost=mahalanobis") {
+        params.cost = radar::AssociationCost::kMahalanobis;
+    } else if (argc > 5) {
+        std::cerr << "unknown option " << argv[5] << "\n";
+        return 2;
+    }
 
     auto sim = std::make_shared<radar::DetectionSimulator>(make_sim_params(num_targets, seed));
     radar::VirtualClock vclock;
@@ -241,8 +256,7 @@ int cmd_latency_bench(int argc, char** argv) {
     opts.pacing_clock = &vclock;
     opts.deadline_budget_s = 1.0;
 
-    PipelineStats stats =
-        run_pipeline(live_producer(sim, num_scans, nullptr), default_tracker_params(), opts, true);
+    PipelineStats stats = run_pipeline(live_producer(sim, num_scans, nullptr), params, opts, true);
 
     std::vector<double> sorted = stats.latencies_s;
     std::sort(sorted.begin(), sorted.end());
@@ -261,6 +275,17 @@ int cmd_latency_bench(int argc, char** argv) {
     std::cout << "p50_ms=" << pct(0.50) * 1000.0 << "\n";
     std::cout << "p99_ms=" << pct(0.99) * 1000.0 << "\n";
     std::cout << "WORST_CASE_MS=" << stats.max_latency_s * 1000.0 << "\n";
+    // Which scan was slowest, and the worst case once the first 10 scans
+    // (track initiation, when every tentative track has a wide gate) are
+    // excluded: the two tails have different causes (see DESIGN.md).
+    if (!stats.latencies_s.empty()) {
+        auto worst = std::max_element(stats.latencies_s.begin(), stats.latencies_s.end());
+        std::cout << "worst_scan_number=" << (worst - stats.latencies_s.begin()) + 1 << "\n";
+        if (stats.latencies_s.size() > 10) {
+            double steady_max = *std::max_element(stats.latencies_s.begin() + 10, stats.latencies_s.end());
+            std::cout << "worst_after_scan_10_ms=" << steady_max * 1000.0 << "\n";
+        }
+    }
     std::cout << "missed_deadlines_at_1000ms=" << stats.missed_deadlines << "\n";
     return 0;
 }

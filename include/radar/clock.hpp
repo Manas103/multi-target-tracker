@@ -10,8 +10,8 @@ namespace radar {
 // deliberately NOT used to measure per-scan processing latency or soak
 // deadlines; those are always measured against std::chrono::steady_clock,
 // which reflects real CPU work regardless of which IClock is in use. That
-// split is what makes the virtual-clock soak (see PacedVirtualClock) an
-// honest fast-forward rather than a way to fake the deadline check.
+// split is what makes the virtual-clock soak (see VirtualClock) a true
+// fast-forward rather than a way to fake the deadline check.
 class IClock {
 public:
     virtual ~IClock() = default;
@@ -45,9 +45,7 @@ private:
 // cadence) runs back-to-back in real seconds using this clock, while every
 // scan still does its real association + Kalman + M-of-N work and every
 // deadline check still compares real wall-clock compute time against the
-// 1-second-equivalent budget. This is the technique documented in the
-// README's honest-framing section, precedented by
-// device-telemetry-policy-middleware's injectable virtual clock.
+// 1-second-equivalent budget (DESIGN.md, "Soak").
 class VirtualClock : public IClock {
 public:
     double now_seconds() const override { return t_; }

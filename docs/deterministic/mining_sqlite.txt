@@ -1,0 +1,12 @@
+events loaded: 611
+  close_proximity: 251
+  crossing_paths: 40
+  cut_in: 20
+  cyclist_vehicle_close_approach: 40
+  hard_brake: 20
+  high_acceleration: 40
+  lane_change: 120
+  merge: 20
+  pickup_dropoff_approach: 20
+  pullover: 20
+  unprotected_left: 20

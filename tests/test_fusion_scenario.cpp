@@ -42,8 +42,7 @@ TEST(FusionScenario, OneConfirmedTrackPerSourceEmergesForASparseCleanScenario) {
     // One target per feed, no clutter in this scenario's own feeds (Pd=1,
     // no clutter in make_radar_params), well separated: the unmodified
     // TrackManager should confirm exactly 3 tracks regardless of which
-    // feed each one came from, which is the "three feeds correlated into
-    // one track picture" claim's minimum bar.
+    // feed each one came from: three feeds, one track picture.
     FusionScenarioParams p;
     p.num_radar_targets = 1;
     p.num_adsb_targets = 1;

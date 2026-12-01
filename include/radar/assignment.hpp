@@ -14,9 +14,9 @@ namespace radar {
 // Returns, for each row, the assigned column index, or -1 if n_rows >
 // n_cols left that row unmatched. This is the textbook potentials-based
 // O(n^3) formulation (as in the classic e-maxx / competitive-programming
-// reference implementation); it is an exact solver, not a heuristic, which
-// is what "GNN/Hungarian-style assignment, not just greedy nearest" means
-// in this project's claims.
+// reference implementation); it is an exact solver, not a heuristic, so
+// the association is a true global nearest neighbor, not greedy nearest
+// neighbor.
 std::vector<int> hungarian_min_cost(const std::vector<double>& cost, int n_rows, int n_cols);
 
 // One edge in the chi-square gate graph: track row `track_idx` and

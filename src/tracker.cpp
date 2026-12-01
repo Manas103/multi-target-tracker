@@ -1,6 +1,7 @@
 #include "radar/tracker.hpp"
 
 #include <algorithm>
+#include <cmath>
 
 #include "radar/assignment.hpp"
 #include "radar/gating.hpp"
@@ -43,9 +44,9 @@ ScanResult TrackManager::process_scan(const ScanMessage& scan) {
 
     // 2. Build the chi-square gate graph between live tracks and this
     //    scan's detections.
+    //    The gate is the chi-square test on d^2; the assignment cost of a
+    //    gated pair is set by params_.cost (see tracker.hpp).
     std::vector<GateEdge> edges;
-    std::vector<Vec2> innovations(tracks_.size());
-    std::vector<Mat2> innov_cov(tracks_.size());
     for (std::size_t ti = 0; ti < tracks_.size(); ++ti) {
         if (tracks_[ti].status == TrackStatus::kDeleted) continue;
         for (std::uint32_t di = 0; di < scan.count; ++di) {
@@ -56,7 +57,11 @@ ScanResult TrackManager::process_scan(const ScanMessage& scan) {
             Vec2 sy = mat2_mul_vec2(s_inv, y);
             double maha_sq = vec2_dot(y, sy);
             if (within_gate(maha_sq, params_.gate_threshold)) {
-                edges.push_back(GateEdge{static_cast<int>(ti), static_cast<int>(di), maha_sq});
+                double cost = maha_sq;
+                if (params_.cost == AssociationCost::kLikelihood) {
+                    cost += std::log(s.m[0][0] * s.m[1][1] - s.m[0][1] * s.m[1][0]);
+                }
+                edges.push_back(GateEdge{static_cast<int>(ti), static_cast<int>(di), cost});
             }
         }
     }

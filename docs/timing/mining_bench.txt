@@ -1,0 +1,18 @@
+date: 2026-12-01T18:01Z
+cpu: AMD Ryzen 7 7800X3D 8-Core Processor, 12 logical cores visible
+kernel: 6.6.87.2-microsoft-standard-WSL2
+compiler: g++ (Ubuntu 11.4.0-1ubuntu1~22.04.3) 11.4.0
+load average before run: 6.39 3.92 2.47
+command: autolabel_cli bench 150 100000 8 1, three runs
+num_agents=150 num_steps=100000 threads=8
+PAIRS_SCANNED=1117500000
+ELAPSED_S=1.39501
+THROUGHPUT_PAIRS_PER_SEC=8.01069e+08
+num_agents=150 num_steps=100000 threads=8
+PAIRS_SCANNED=1117500000
+ELAPSED_S=1.34897
+THROUGHPUT_PAIRS_PER_SEC=8.2841e+08
+num_agents=150 num_steps=100000 threads=8
+PAIRS_SCANNED=1117500000
+ELAPSED_S=1.31893
+THROUGHPUT_PAIRS_PER_SEC=8.4728e+08

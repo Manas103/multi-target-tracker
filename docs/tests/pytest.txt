@@ -1,0 +1,34 @@
+============================= test session starts ==============================
+platform linux -- Python 3.10.12, pytest-9.2.0, pluggy-1.7.0 -- venv/bin/python
+rootdir: <repo>
+configfile: pytest.ini
+testpaths: python_reference, maneuver_search/tests
+collecting ... collected 25 items
+
+python_reference/test_events_to_sqlite.py::test_round_trip_count_and_values PASSED [  4%]
+python_reference/test_events_to_sqlite.py::test_reload_overwrites_previous_table PASSED [  8%]
+python_reference/test_reference_tracker.py::test_flow_solver_matches_exhaustive_search_on_random_graphs PASSED [ 12%]
+python_reference/test_reference_tracker.py::test_component_without_full_matching_still_associates PASSED [ 16%]
+python_reference/test_reference_tracker.py::test_three_scan_log_matches_cpp_track_history PASSED [ 20%]
+maneuver_search/tests/test_corpus_io.py::test_every_segment_gets_one_of_the_three_labels PASSED [ 24%]
+maneuver_search/tests/test_corpus_io.py::test_segment_count_does_not_exceed_requested_corpus_size PASSED [ 28%]
+maneuver_search/tests/test_corpus_io.py::test_pullover_and_pdo_segments_have_a_near_zero_end_speed PASSED [ 32%]
+maneuver_search/tests/test_corpus_io.py::test_lane_change_only_segments_do_not_report_has_stop PASSED [ 36%]
+maneuver_search/tests/test_corpus_io.py::test_pdo_segments_detection_point_falls_inside_declared_zone PASSED [ 40%]
+maneuver_search/tests/test_features.py::test_raw_vector_has_six_named_features PASSED [ 44%]
+maneuver_search/tests/test_features.py::test_in_pudo_zone_flag_set_correctly PASSED [ 48%]
+maneuver_search/tests/test_features.py::test_has_stop_flag_matches_segment PASSED [ 52%]
+maneuver_search/tests/test_features.py::test_build_feature_matrix_is_standardized PASSED [ 56%]
+maneuver_search/tests/test_index.py::test_hnswlib_matches_brute_force_reference_oracle_on_small_data PASSED [ 60%]
+maneuver_search/tests/test_index.py::test_query_returns_requested_k_and_valid_labels PASSED [ 64%]
+maneuver_search/tests/test_index.py::test_brute_force_exclude_self_never_returns_the_query_itself PASSED [ 68%]
+maneuver_search/tests/test_labeling.py::test_identical_segments_are_relevant_to_themselves PASSED [ 72%]
+maneuver_search/tests/test_labeling.py::test_different_class_is_never_relevant PASSED [ 76%]
+maneuver_search/tests/test_labeling.py::test_same_class_within_tolerance_is_relevant PASSED [ 80%]
+maneuver_search/tests/test_labeling.py::test_same_class_far_outside_tolerance_is_not_relevant PASSED [ 84%]
+maneuver_search/tests/test_labeling.py::test_relevance_is_symmetric PASSED [ 88%]
+maneuver_search/tests/test_novelty.py::test_injected_vectors_have_higher_novelty_score_than_in_distribution_points PASSED [ 92%]
+maneuver_search/tests/test_novelty.py::test_in_distribution_points_mostly_fall_under_their_own_calibrated_threshold PASSED [ 96%]
+maneuver_search/tests/test_novelty.py::test_generate_injected_vectors_shape_and_internal_consistency PASSED [100%]
+
+============================== 25 passed in 1.75s ==============================

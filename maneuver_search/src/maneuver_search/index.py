@@ -19,12 +19,15 @@ class ManeuverIndex:
 
 
 def build_index(
-    vectors: np.ndarray, ef_construction: int = 200, m: int = 16, ef_search: int = 64
+    vectors: np.ndarray, ef_construction: int = 200, m: int = 16, ef_search: int = 64, num_threads: int = 1
 ) -> ManeuverIndex:
+    """num_threads=1 by default: with parallel inserts the graph depends on
+    thread timing, so results (and every number derived from them) would
+    change from run to run."""
     n_items, dim = vectors.shape
     idx = hnswlib.Index(space="l2", dim=dim)
-    idx.init_index(max_elements=n_items, ef_construction=ef_construction, M=m)
-    idx.add_items(vectors, np.arange(n_items))
+    idx.init_index(max_elements=n_items, ef_construction=ef_construction, M=m, random_seed=100)
+    idx.add_items(vectors, np.arange(n_items), num_threads=num_threads)
     idx.set_ef(ef_search)
     return ManeuverIndex(index=idx, n_items=n_items, dim=dim)
 

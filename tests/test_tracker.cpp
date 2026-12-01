@@ -128,3 +128,20 @@ TEST(Tracker, TentativeTrackNeverConfirmedIsDroppedNotLeftLingering) {
     }
     EXPECT_EQ(tm.tracks().size(), 0u);
 }
+
+TEST(Tracker, AssociatesWhenNoFullMatchingExists) {
+    // Scan 1 seeds three tentative tracks. In scan 2, tracks 1 and 2 both
+    // gate only the detection at (300, 0) and track 3 gates all three
+    // detections, so no matching covers every track. GNN must still pair
+    // one of tracks 1/2 with (300, 0) and track 3 with another detection:
+    // 3 old tracks + 1 new one from the leftover detection = 4 tentative.
+    // python_reference/test_reference_tracker.py checks the oracle gives
+    // the same answer on the same log.
+    TrackManager tm(tight_params());
+    tm.process_scan(make_scan(1, {Detection{0.0, 0.0}, Detection{600.0, 0.0}, Detection{300.0, 1100.0}}));
+    ScanResult r = tm.process_scan(
+        make_scan(2, {Detection{300.0, 0.0}, Detection{300.0, 2000.0}, Detection{1200.0, 1800.0}}));
+    EXPECT_EQ(r.num_associations, 2);
+    EXPECT_EQ(r.num_new_tracks, 1);
+    EXPECT_EQ(r.num_tentative, 4);
+}

@@ -1,0 +1,187 @@
+Test project build
+      Start  1: Linalg.Mat4IdentityMultiplyIsNoOp
+ 1/91 Test  #1: Linalg.Mat4IdentityMultiplyIsNoOp ................................................   Passed    0.00 sec
+      Start  2: Linalg.Mat4TransposeTwiceIsIdentity
+ 2/91 Test  #2: Linalg.Mat4TransposeTwiceIsIdentity ..............................................   Passed    0.00 sec
+      Start  3: Linalg.Mat2InverseRoundTrip
+ 3/91 Test  #3: Linalg.Mat2InverseRoundTrip ......................................................   Passed    0.00 sec
+      Start  4: Linalg.Mat4AddIsElementwise
+ 4/91 Test  #4: Linalg.Mat4AddIsElementwise ......................................................   Passed    0.00 sec
+      Start  5: Kalman.PredictOnlyPropagatesConstantVelocity
+ 5/91 Test  #5: Kalman.PredictOnlyPropagatesConstantVelocity .....................................   Passed    0.00 sec
+      Start  6: Kalman.PredictGrowsCovariance
+ 6/91 Test  #6: Kalman.PredictGrowsCovariance ....................................................   Passed    0.00 sec
+      Start  7: Kalman.UpdateShrinksCovariance
+ 7/91 Test  #7: Kalman.UpdateShrinksCovariance ...................................................   Passed    0.00 sec
+      Start  8: Kalman.ConvergesOnStationaryTargetAndCovarianceStaysBounded
+ 8/91 Test  #8: Kalman.ConvergesOnStationaryTargetAndCovarianceStaysBounded ......................   Passed    0.00 sec
+      Start  9: Kalman.InnovationIsZeroWhenMeasurementMatchesPrediction
+ 9/91 Test  #9: Kalman.InnovationIsZeroWhenMeasurementMatchesPrediction ..........................   Passed    0.00 sec
+      Start 10: Gating.AcceptsInsideThreshold
+10/91 Test #10: Gating.AcceptsInsideThreshold ....................................................   Passed    0.00 sec
+      Start 11: Gating.RejectsAtOrAboveThreshold
+11/91 Test #11: Gating.RejectsAtOrAboveThreshold .................................................   Passed    0.00 sec
+      Start 12: Gating.CustomThresholdIsRespected
+12/91 Test #12: Gating.CustomThresholdIsRespected ................................................   Passed    0.00 sec
+      Start 13: Hungarian.KnownThreeByThreeOptimalIsFive
+13/91 Test #13: Hungarian.KnownThreeByThreeOptimalIsFive .........................................   Passed    0.00 sec
+      Start 14: Hungarian.RectangularMoreColumnsThanRows
+14/91 Test #14: Hungarian.RectangularMoreColumnsThanRows .........................................   Passed    0.00 sec
+      Start 15: Hungarian.RectangularMoreRowsThanColumns
+15/91 Test #15: Hungarian.RectangularMoreRowsThanColumns .........................................   Passed    0.00 sec
+      Start 16: GatedAssignment.OptimalBeatsGreedyNearest
+16/91 Test #16: GatedAssignment.OptimalBeatsGreedyNearest ........................................   Passed    0.00 sec
+      Start 17: GatedAssignment.DisjointComponentsSolvedIndependently
+17/91 Test #17: GatedAssignment.DisjointComponentsSolvedIndependently ............................   Passed    0.00 sec
+      Start 18: GatedAssignment.NoEdgesProducesNoAssociations
+18/91 Test #18: GatedAssignment.NoEdgesProducesNoAssociations ....................................   Passed    0.00 sec
+      Start 19: GatedAssignment.NoDuplicateTrackOrDetectionInResult
+19/91 Test #19: GatedAssignment.NoDuplicateTrackOrDetectionInResult ..............................   Passed    0.00 sec
+      Start 20: SpscRing.PushPopSingleThreadedFifoOrder
+20/91 Test #20: SpscRing.PushPopSingleThreadedFifoOrder ..........................................   Passed    0.00 sec
+      Start 21: SpscRing.FullRingRejectsPush
+21/91 Test #21: SpscRing.FullRingRejectsPush .....................................................   Passed    0.00 sec
+      Start 22: SpscRing.ConcurrentProducerConsumerPreservesOrderAndCompleteness
+22/91 Test #22: SpscRing.ConcurrentProducerConsumerPreservesOrderAndCompleteness .................   Passed    0.00 sec
+      Start 23: Tracker.ScanCountConservation
+23/91 Test #23: Tracker.ScanCountConservation ....................................................   Passed    0.00 sec
+      Start 24: Tracker.NoDuplicateTrackIds
+24/91 Test #24: Tracker.NoDuplicateTrackIds ......................................................   Passed    0.00 sec
+      Start 25: Tracker.ConfirmsAfterMOfNHits
+25/91 Test #25: Tracker.ConfirmsAfterMOfNHits ....................................................   Passed    0.00 sec
+      Start 26: Tracker.DeletesConfirmedTrackAfterConsecutiveMisses
+26/91 Test #26: Tracker.DeletesConfirmedTrackAfterConsecutiveMisses ..............................   Passed    0.00 sec
+      Start 27: Tracker.GateActuallyRejectsFarDetection
+27/91 Test #27: Tracker.GateActuallyRejectsFarDetection ..........................................   Passed    0.00 sec
+      Start 28: Tracker.TentativeTrackNeverConfirmedIsDroppedNotLeftLingering
+28/91 Test #28: Tracker.TentativeTrackNeverConfirmedIsDroppedNotLeftLingering ....................   Passed    0.00 sec
+      Start 29: Tracker.AssociatesWhenNoFullMatchingExists
+29/91 Test #29: Tracker.AssociatesWhenNoFullMatchingExists .......................................   Passed    0.00 sec
+      Start 30: Replay.WriteReadRoundTripExactValues
+30/91 Test #30: Replay.WriteReadRoundTripExactValues .............................................   Passed    0.00 sec
+      Start 31: Replay.MultipleScansReadInOrder
+31/91 Test #31: Replay.MultipleScansReadInOrder ..................................................   Passed    0.00 sec
+      Start 32: Replay.EmptyStreamReturnsFalse
+32/91 Test #32: Replay.EmptyStreamReturnsFalse ...................................................   Passed    0.00 sec
+      Start 33: Replay.CanonicalLineListsSortedConfirmedIdsOnly
+33/91 Test #33: Replay.CanonicalLineListsSortedConfirmedIdsOnly ..................................   Passed    0.00 sec
+      Start 34: Predicates.LaneChangeFiresOnScriptedShift
+34/91 Test #34: Predicates.LaneChangeFiresOnScriptedShift ........................................   Passed    0.00 sec
+      Start 35: Predicates.LaneChangeDoesNotFireOnStraightCruise
+35/91 Test #35: Predicates.LaneChangeDoesNotFireOnStraightCruise .................................   Passed    0.00 sec
+      Start 36: Predicates.HardBrakeFiresOnDecelPulse
+36/91 Test #36: Predicates.HardBrakeFiresOnDecelPulse ............................................   Passed    0.00 sec
+      Start 37: Predicates.HighAccelerationFiresOnAccelPulse
+37/91 Test #37: Predicates.HighAccelerationFiresOnAccelPulse .....................................   Passed    0.00 sec
+      Start 38: Predicates.HardBrakeAndHighAccelAreMutuallyExclusiveOnCruise
+38/91 Test #38: Predicates.HardBrakeAndHighAccelAreMutuallyExclusiveOnCruise .....................   Passed    0.00 sec
+      Start 39: Predicates.CloseProximityFiresWhenAgentsStaySub6m
+39/91 Test #39: Predicates.CloseProximityFiresWhenAgentsStaySub6m ................................   Passed    0.00 sec
+      Start 40: Predicates.CloseProximityDoesNotFireWhenFar
+40/91 Test #40: Predicates.CloseProximityDoesNotFireWhenFar ......................................   Passed    0.00 sec
+      Start 41: Predicates.CrossingPathsFiresOnPerpendicularApproach
+41/91 Test #41: Predicates.CrossingPathsFiresOnPerpendicularApproach .............................   Passed    0.00 sec
+      Start 42: Predicates.CrossingPathsDoesNotFireOnParallelTraffic
+42/91 Test #42: Predicates.CrossingPathsDoesNotFireOnParallelTraffic .............................   Passed    0.00 sec
+      Start 43: Predicates.UnprotectedLeftFiresWhenTurningAgentCrossesOncomingTraffic
+43/91 Test #43: Predicates.UnprotectedLeftFiresWhenTurningAgentCrossesOncomingTraffic ............   Passed    0.00 sec
+      Start 44: Predicates.CutInFiresWhenAgentShiftsJustAheadOfFollower
+44/91 Test #44: Predicates.CutInFiresWhenAgentShiftsJustAheadOfFollower ..........................   Passed    0.00 sec
+      Start 45: Predicates.CutInDoesNotFireWithoutALaneShift
+45/91 Test #45: Predicates.CutInDoesNotFireWithoutALaneShift .....................................   Passed    0.00 sec
+      Start 46: Predicates.MergeFiresInsideDeclaredZone
+46/91 Test #46: Predicates.MergeFiresInsideDeclaredZone ..........................................   Passed    0.00 sec
+      Start 47: Predicates.MergeDoesNotFireOutsideDeclaredZone
+47/91 Test #47: Predicates.MergeDoesNotFireOutsideDeclaredZone ...................................   Passed    0.00 sec
+      Start 48: Predicates.CyclistVehicleCloseApproachFiresOnTightPass
+48/91 Test #48: Predicates.CyclistVehicleCloseApproachFiresOnTightPass ...........................   Passed    0.00 sec
+      Start 49: Predicates.PulloverFiresOnLateralShiftEndingNearStandstill
+49/91 Test #49: Predicates.PulloverFiresOnLateralShiftEndingNearStandstill .......................   Passed    0.00 sec
+      Start 50: Predicates.PulloverDoesNotFireOnStraightCruise
+50/91 Test #50: Predicates.PulloverDoesNotFireOnStraightCruise ...................................   Passed    0.00 sec
+      Start 51: Predicates.PulloverDoesNotFireOnLaneShiftWithoutStopping
+51/91 Test #51: Predicates.PulloverDoesNotFireOnLaneShiftWithoutStopping .........................   Passed    0.00 sec
+      Start 52: Predicates.PickupDropoffApproachFiresInsideDeclaredZone
+52/91 Test #52: Predicates.PickupDropoffApproachFiresInsideDeclaredZone ..........................   Passed    0.00 sec
+      Start 53: Predicates.PickupDropoffApproachDoesNotFireOutsideDeclaredZone
+53/91 Test #53: Predicates.PickupDropoffApproachDoesNotFireOutsideDeclaredZone ...................   Passed    0.00 sec
+      Start 54: Predicates.CyclistVehicleCloseApproachRequiresOneOfEachType
+54/91 Test #54: Predicates.CyclistVehicleCloseApproachRequiresOneOfEachType ......................   Passed    0.00 sec
+      Start 55: Prefilter.SameCellIsAdjacent
+55/91 Test #55: Prefilter.SameCellIsAdjacent .....................................................   Passed    0.00 sec
+      Start 56: Prefilter.NeighborCellIsAdjacent
+56/91 Test #56: Prefilter.NeighborCellIsAdjacent .................................................   Passed    0.00 sec
+      Start 57: Prefilter.FarCellIsNotAdjacent
+57/91 Test #57: Prefilter.FarCellIsNotAdjacent ...................................................   Passed    0.00 sec
+      Start 58: Prefilter.NegativeCoordinatesHandledConsistently
+58/91 Test #58: Prefilter.NegativeCoordinatesHandledConsistently .................................   Passed    0.00 sec
+      Start 59: Miner.PairsScannedMatchesCombinatorialCount
+59/91 Test #59: Miner.PairsScannedMatchesCombinatorialCount ......................................   Passed    0.00 sec
+      Start 60: Miner.ThreadCountDoesNotChangeScanCount
+60/91 Test #60: Miner.ThreadCountDoesNotChangeScanCount ..........................................   Passed    0.00 sec
+      Start 61: Miner.ValidationCorpusFindsEveryEventClass
+61/91 Test #61: Miner.ValidationCorpusFindsEveryEventClass .......................................   Passed    0.01 sec
+      Start 62: Miner.TwoRunsOverSameCorpusProduceIdenticalEvents
+62/91 Test #62: Miner.TwoRunsOverSameCorpusProduceIdenticalEvents ................................   Passed    0.04 sec
+      Start 63: Adsb.RoundTripRecoversPositionWithinCprQuantization
+63/91 Test #63: Adsb.RoundTripRecoversPositionWithinCprQuantization ..............................   Passed    0.00 sec
+      Start 64: Adsb.TamperedCrcIsDetected
+64/91 Test #64: Adsb.TamperedCrcIsDetected .......................................................   Passed    0.00 sec
+      Start 65: Adsb.UntamperedCrcPasses
+65/91 Test #65: Adsb.UntamperedCrcPasses .........................................................   Passed    0.00 sec
+      Start 66: Adsb.DecodedIcaoMatchesEncoded
+66/91 Test #66: Adsb.DecodedIcaoMatchesEncoded ...................................................   Passed    0.00 sec
+      Start 67: Adsb.OddFormatBitRoundTrips
+67/91 Test #67: Adsb.OddFormatBitRoundTrips ......................................................   Passed    0.00 sec
+      Start 68: Adsb.CprNlIsLargestNearTheEquatorAndShrinksTowardThePoles
+68/91 Test #68: Adsb.CprNlIsLargestNearTheEquatorAndShrinksTowardThePoles ........................   Passed    0.00 sec
+      Start 69: Geo.RoundTripWithinScenarioArea
+69/91 Test #69: Geo.RoundTripWithinScenarioArea ..................................................   Passed    0.00 sec
+      Start 70: Geo.OriginMapsToTheReferencePoint
+70/91 Test #70: Geo.OriginMapsToTheReferencePoint ................................................   Passed    0.00 sec
+      Start 71: Geo.NorthIsPositiveYAndEastIsPositiveX
+71/91 Test #71: Geo.NorthIsPositiveYAndEastIsPositiveX ...........................................   Passed    0.00 sec
+      Start 72: Cot.BuildEventContainsRequiredElementsAndAttributes
+72/91 Test #72: Cot.BuildEventContainsRequiredElementsAndAttributes ..............................   Passed    0.00 sec
+      Start 73: Cot.FormatTimeProducesIso8601Utc
+73/91 Test #73: Cot.FormatTimeProducesIso8601Utc .................................................   Passed    0.00 sec
+      Start 74: Cot.FormatTimeAdvancesByWholeSeconds
+74/91 Test #74: Cot.FormatTimeAdvancesByWholeSeconds .............................................   Passed    0.00 sec
+      Start 75: Cot.StaleIsAfterTime
+75/91 Test #75: Cot.StaleIsAfterTime .............................................................   Passed    0.00 sec
+      Start 76: Cot.RemarksAreXmlEscaped
+76/91 Test #76: Cot.RemarksAreXmlEscaped .........................................................   Passed    0.00 sec
+      Start 77: LinkSim.InOutageWindowIsExact
+77/91 Test #77: LinkSim.InOutageWindowIsExact ....................................................   Passed    0.00 sec
+      Start 78: LinkSim.NoScheduledOutageMeansNeverInOutage
+78/91 Test #78: LinkSim.NoScheduledOutageMeansNeverInOutage ......................................   Passed    0.00 sec
+      Start 79: LinkSim.NothingSendsDuringOutageRegardlessOfLossOrBudget
+79/91 Test #79: LinkSim.NothingSendsDuringOutageRegardlessOfLossOrBudget .........................   Passed    0.00 sec
+      Start 80: LinkSim.ZeroLossAndAmpleBandwidthAlwaysSucceedsOutsideOutage
+80/91 Test #80: LinkSim.ZeroLossAndAmpleBandwidthAlwaysSucceedsOutsideOutage .....................   Passed    0.00 sec
+      Start 81: LinkSim.CertainLossNeverSucceeds
+81/91 Test #81: LinkSim.CertainLossNeverSucceeds .................................................   Passed    0.00 sec
+      Start 82: LinkSim.BandwidthBudgetDoesNotBurstCatchUpAfterOutage
+82/91 Test #82: LinkSim.BandwidthBudgetDoesNotBurstCatchUpAfterOutage ............................   Passed    0.00 sec
+      Start 83: ReceiverLedger.FirstApplyOfAGuidSucceeds
+83/91 Test #83: ReceiverLedger.FirstApplyOfAGuidSucceeds .........................................   Passed    0.00 sec
+      Start 84: ReceiverLedger.SecondApplyOfTheSameGuidIsCountedAsADuplicateNotANewApplication
+84/91 Test #84: ReceiverLedger.SecondApplyOfTheSameGuidIsCountedAsADuplicateNotANewApplication ...   Passed    0.00 sec
+      Start 85: ReceiverLedger.DistinctGuidsAreCountedIndependently
+85/91 Test #85: ReceiverLedger.DistinctGuidsAreCountedIndependently ..............................   Passed    0.00 sec
+      Start 86: StoreAndForwardSender.EventuallyDeliversUnderCertainLossWithEnoughRetries
+86/91 Test #86: StoreAndForwardSender.EventuallyDeliversUnderCertainLossWithEnoughRetries ........   Passed    0.00 sec
+      Start 87: StoreAndForwardSender.AckLossCausesARealDuplicateDeliveryCaughtByTheLedger
+87/91 Test #87: StoreAndForwardSender.AckLossCausesARealDuplicateDeliveryCaughtByTheLedger .......   Passed    0.00 sec
+      Start 88: StoreAndForwardSender.NothingIsDeliveredDuringAScheduledOutage
+88/91 Test #88: StoreAndForwardSender.NothingIsDeliveredDuringAScheduledOutage ...................   Passed    0.00 sec
+      Start 89: FusionScenario.EveryConfiguredSourceProducesAtLeastOneDetectionOverManyScans
+89/91 Test #89: FusionScenario.EveryConfiguredSourceProducesAtLeastOneDetectionOverManyScans .....   Passed    0.00 sec
+      Start 90: FusionScenario.DetectionSourceIsParallelToScanDetections
+90/91 Test #90: FusionScenario.DetectionSourceIsParallelToScanDetections .........................   Passed    0.00 sec
+      Start 91: FusionScenario.OneConfirmedTrackPerSourceEmergesForASparseCleanScenario
+91/91 Test #91: FusionScenario.OneConfirmedTrackPerSourceEmergesForASparseCleanScenario ..........   Passed    0.00 sec
+
+100% tests passed, 0 tests failed out of 91
+
+Total Test time (real) =   0.33 sec

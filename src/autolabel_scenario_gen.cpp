@@ -224,7 +224,7 @@ std::vector<Scenario> make_validation_corpus(int num_segments, unsigned seed) {
             turning.base_speed_mps = 9.0;
             turning.x0 = -(9.0 * 60.0); // reaches x=0 near t=600
             // A pronounced lateral maneuver right at the intersection stands
-            // in for the turn arc (see README "Honest framing"): the turn-rate
+            // in for the turn arc (see DESIGN.md, "Scope"): the turn-rate
             // predicate reads this as a heading deviation at a crossing, not
             // a literal quarter-circle.
             turning.lane_changes.push_back({585, 615, 2, -2});

@@ -1,0 +1,57 @@
+name: CI
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  build-test:
+    # Ubuntu 22.04: g++ 11.4 and Python 3.10, the toolchain the committed
+    # results in docs/deterministic/ were produced with.
+    runs-on: ubuntu-22.04
+    steps:
+      - uses: actions/checkout@v4
+      - name: configure and build (Release)
+        run: |
+          cmake -S . -B build -DCMAKE_BUILD_TYPE=Release
+          cmake --build build -j4
+      - name: C++ tests
+        run: ctest --test-dir build --output-on-failure
+      - name: Python dependencies
+        run: python3 -m pip install -r requirements.txt
+      - name: Python tests (reference oracles, scenario-mining search)
+        env:
+          AUTOLABEL_CLI: ${{ github.workspace }}/build/autolabel_cli
+        run: python3 -m pytest -q
+      - name: deterministic results match docs/deterministic
+        run: scripts/check_deterministic.sh build
+
+  sanitizers:
+    runs-on: ubuntu-22.04
+    strategy:
+      fail-fast: false
+      matrix:
+        mode: [asan, tsan]
+    steps:
+      - uses: actions/checkout@v4
+      - name: build
+        run: |
+          flag=$([ "${{ matrix.mode }}" = asan ] && echo -DENABLE_ASAN=ON || echo -DENABLE_TSAN=ON)
+          cmake -S . -B build-${{ matrix.mode }} -DCMAKE_BUILD_TYPE=Debug $flag
+          cmake --build build-${{ matrix.mode }} -j4
+      - name: TSan needs a smaller ASLR range on current runner kernels
+        if: matrix.mode == 'tsan'
+        run: sudo sysctl vm.mmap_rnd_bits=28
+      - name: tests and multithreaded runs under ${{ matrix.mode }}
+        run: scripts/sanitizers.sh ${{ matrix.mode }} build-${{ matrix.mode }} sanitizer.log
+      - if: always()
+        run: tail -5 sanitizer.log || true
+
+  docker:
+    runs-on: ubuntu-22.04
+    steps:
+      - uses: actions/checkout@v4
+      - name: build the image (compiles and runs the C++ tests)
+        run: docker build -t multi-target-tracker .
+      - name: run the fast deterministic checks inside it
+        run: docker run --rm -e SKIP_SLOW=1 multi-target-tracker

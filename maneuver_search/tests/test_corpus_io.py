@@ -1,4 +1,4 @@
-import shutil
+import os
 import tempfile
 from pathlib import Path
 
@@ -13,6 +13,8 @@ CLI_CANDIDATES = [
 
 
 def _find_cli() -> str | None:
+    if os.environ.get("AUTOLABEL_CLI"):
+        return os.environ["AUTOLABEL_CLI"]
     for c in CLI_CANDIDATES:
         if c.exists():
             return str(c)
@@ -30,9 +32,8 @@ def small_segments():
         try:
             run_mine_corpus(cli, corpus_path, events_path, num_segments=500, seed=7)
         except OSError as e:
-            # the binary at CLI_CANDIDATES is an ELF built under WSL2; this
-            # interpreter's OS cannot execute it (see README "Honest
-            # framing"). Run this test file under the WSL2 venv instead.
+            # a Linux build of autolabel_cli cannot run under a native
+            # Windows interpreter; run these tests on Linux or WSL2.
             pytest.skip(f"autolabel_cli is not executable on this platform: {e}")
         return load_maneuver_segments(corpus_path, events_path)
 

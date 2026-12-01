@@ -4,12 +4,12 @@
 
 namespace autolabel {
 
-// All nine predicates are built from a small shared vocabulary of geometric
-// primitives (lateral offset from a lane centerline, heading difference,
-// sustained longitudinal accel/decel, straight-line path-intersection time
-// gap, perpendicular passing distance) rather than nine independent blobs of
-// logic; the "composable" claim is this struct and the handful of helper
-// functions in predicates.cpp that every detect_* below calls into.
+// All eleven predicates are built from a small shared vocabulary of
+// geometric primitives (lateral offset from a lane centerline, heading
+// difference, sustained longitudinal accel/decel, straight-line
+// path-intersection time gap, perpendicular passing distance) rather than
+// eleven independent blocks of logic: this struct plus the handful of
+// helper functions in predicates.cpp that every detect_* below calls into.
 struct Thresholds {
     double lane_change_min_lateral_m = 2.5;  // most of one lane width
     int lane_change_window_steps = 45;       // ~4.5s at dt=0.1s to complete a shift

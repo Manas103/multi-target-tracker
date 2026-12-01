@@ -3,8 +3,8 @@
 CPR decode algorithms adsb.cpp implements, written from scratch with no
 shared code. This cross-checks the C++ side's decode output against a
 second, independent implementation of the same public algorithm; it does
-not validate against externally captured real ADS-B traffic, which this
-machine has no receiver for (see the README "Honest framing").
+not validate against externally captured ADS-B traffic (there is no
+receiver here; see DESIGN.md, "Scope").
 """
 from __future__ import annotations
 

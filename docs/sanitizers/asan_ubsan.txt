@@ -1,0 +1,81 @@
+sanitizer=asan compiler=g++ (Ubuntu 11.4.0-1ubuntu1~22.04.3) 11.4.0
+ASAN_OPTIONS=halt_on_error=1:detect_leaks=1:abort_on_error=1 UBSAN_OPTIONS=halt_on_error=1:print_stacktrace=1 TSAN_OPTIONS=halt_on_error=1:second_deadlock_stack=1
+--- build-asan/radar_tests --gtest_brief=1
+Running main() from build-asan/_deps/googletest-src/googletest/src/gtest_main.cc
+[==========] 33 tests from 8 test suites ran. (16 ms total)
+[  PASSED  ] 33 tests.
+--- build-asan/autolabel_tests --gtest_brief=1
+Running main() from build-asan/_deps/googletest-src/googletest/src/gtest_main.cc
+[==========] 29 tests from 3 test suites ran. (242 ms total)
+[  PASSED  ] 29 tests.
+--- build-asan/fusion_tests --gtest_brief=1
+Running main() from build-asan/_deps/googletest-src/googletest/src/gtest_main.cc
+[==========] 29 tests from 7 test suites ran. (8 ms total)
+[  PASSED  ] 29 tests.
+--- build-asan/radar_cli record session.scanlog 200 200 1
+recorded 200 scans to session.scanlog
+informational track-history hash: 73493694d12b86b2cab9417b21128c8e233371f11378503a5c274884ac0a8032
+--- build-asan/radar_cli track session.scanlog tracks.log
+processed 200 scans from session.scanlog
+track-history sha256: 73493694d12b86b2cab9417b21128c8e233371f11378503a5c274884ac0a8032
+--- build-asan/radar_cli latency-bench 300 200 1
+num_targets=200 num_scans=300
+min_ms=1.62055
+mean_ms=13.3233
+p50_ms=12.8287
+p99_ms=21.9029
+WORST_CASE_MS=23.8599
+worst_scan_number=237
+worst_after_scan_10_ms=23.8599
+missed_deadlines_at_1000ms=0
+--- build-asan/autolabel_cli bench 40 2000 8 1
+num_agents=40 num_steps=2000 threads=8
+PAIRS_SCANNED=1560000
+PAIRS_CANDIDATE=37168
+ELAPSED_S=0.0119349
+THROUGHPUT_PAIRS_PER_SEC=1.30709e+08
+PREFILTER_DROP_PCT=97.6174
+EVENTS_FOUND=53 (incidental: the bench corpus plants no maneuvers, so these are background agents that happened to end up close_proximity by random lane/speed assignment, not a correctness signal; see the validation corpus for that)
+--- build-asan/autolabel_cli mine events.tsv 4 1
+segments=4 events=122
+EVENT_LOG_SHA256=2529d60be37ba7acdad5f2201f988e97afc080ea25268af2a28247477c894e7f
+  lane_change: 24
+  crossing_paths: 8
+  unprotected_left: 4
+  cut_in: 4
+  hard_brake: 4
+  close_proximity: 50
+  merge: 4
+  high_acceleration: 8
+  cyclist_vehicle_close_approach: 8
+  pickup_dropoff_approach: 4
+  pullover: 4
+--- build-asan/autolabel_cli mine-corpus corpus.tsv corpus_events.tsv 2000 1
+segments=2000 events=2802 elapsed_s=1.87022
+  lane_change: 2000
+  crossing_paths: 0
+  unprotected_left: 0
+  cut_in: 0
+  hard_brake: 0
+  close_proximity: 0
+  merge: 0
+  high_acceleration: 0
+  cyclist_vehicle_close_approach: 0
+  pickup_dropoff_approach: 393
+  pullover: 409
+--- build-asan/fusion_cli store-forward-soak 600 200 100 2 2 2 5
+STORE_FORWARD_SOAK: num_scans=600 outage_start_scan=200 outage_duration_scans=100 kbps=64 loss_probability=0.2
+total_confirmed_tracks=15
+total_messages_enqueued=3588
+forward_attempts=12389
+forward_successes=4510
+applied_count=3588
+DUPLICATE_DELIVERIES=922
+final_queue_depth=0
+ALL_MESSAGES_DRAINED=1
+LOST_MESSAGES=0 (enqueued GUIDs never applied)
+DUPLICATE_APPLICATIONS=0 (GUIDs applied more than once)
+UNKNOWN_APPLIED=0 (applied GUIDs never enqueued)
+--- build-asan/fusion_cli publish-cot cot 20 2 2 2 5
+wrote 108 CoT events to cot
+SANITIZER_ASAN=CLEAN (no reports, every command exited 0)

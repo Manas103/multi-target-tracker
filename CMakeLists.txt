@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.16)
-project(radar_plot_to_track_processor CXX)
+project(multi_target_tracker CXX)
 
 set(CMAKE_CXX_STANDARD 20)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
@@ -15,9 +15,11 @@ option(ENABLE_ASAN "Build with AddressSanitizer + UndefinedBehaviorSanitizer" OF
 option(ENABLE_TSAN "Build with ThreadSanitizer" OFF)
 option(BUILD_TESTS "Build the GoogleTest suite" ON)
 
+# -fno-sanitize-recover=all makes any UBSan finding abort the process, so a
+# sanitizer run cannot print a runtime error and still exit 0.
 if(ENABLE_ASAN)
-  add_compile_options(-fsanitize=address,undefined -fno-omit-frame-pointer -g -O1)
-  add_link_options(-fsanitize=address,undefined)
+  add_compile_options(-fsanitize=address,undefined -fno-sanitize-recover=all -fno-omit-frame-pointer -g -O1)
+  add_link_options(-fsanitize=address,undefined -fno-sanitize-recover=all)
 endif()
 
 if(ENABLE_TSAN)

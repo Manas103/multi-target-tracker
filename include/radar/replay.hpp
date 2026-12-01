@@ -10,8 +10,8 @@
 
 namespace radar {
 
-// Plain-text session log format, used both as the "recorded scans" claim's
-// record/replay medium and as the scenario input format the independent
+// Plain-text session log format, used both as the record/replay medium
+// and as the scenario input format the independent
 // Python reference tracker reads. It is intentionally whitespace-delimited
 // text (not a binary struct dump) so both languages can parse and write it
 // with their own trivial, independent parsers instead of sharing a binary
@@ -34,7 +34,7 @@ bool read_next_scan(std::istream& is, ScanMessage& out);
 // confirmed/tentative counts, and the sorted list of confirmed track ids.
 // Two runs over the same recorded input produce byte-identical
 // concatenations of this line if and only if the pipeline is deterministic,
-// which is exactly what the bit-for-bit replay claim measures.
+// which is what verify-replay and the CI replay check measure.
 std::string canonical_scan_line(const ScanResult& result, const std::vector<Track>& tracks);
 
 } // namespace radar

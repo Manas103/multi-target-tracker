@@ -1,0 +1,9 @@
+distinct confirmed track ids (fewer = less track churn for the same targets)
+store-forward-soak scenario: 3600 scans, seed 5, targets per feed radar/adsb/ais
+  mix 2 0 0: likelihood=3 mahalanobis_only=49
+  mix 0 2 0: likelihood=48 mahalanobis_only=48
+  mix 0 0 2: likelihood=2 mahalanobis_only=2
+  mix 2 2 2: likelihood=53 mahalanobis_only=99
+dense recorded session: 500 targets, 500 scans, seed 1
+  --cost=likelihood: distinct_confirmed_ids=602 confirmed_track_scans=248930
+  --cost=mahalanobis: distinct_confirmed_ids=1993 confirmed_track_scans=252223

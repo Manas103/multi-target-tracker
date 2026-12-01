@@ -1,26 +1,42 @@
-"""End-to-end run: mine the 220,000-segment maneuver corpus with
-autolabel_cli, embed and index every segment with hnswlib, measure
-precision@10 against a 600-pair scripted-relevance labeled set, and
-measure the novelty inversion's catch rate against 20 injected unseen
-scene types. This is the script behind every headline number in the
-README's Measured results table for this project.
+"""End-to-end run over the 220,000-segment maneuver corpus.
+
+1. Mine the corpus with `autolabel_cli mine-corpus` and load one labeled
+   segment per maneuver.
+2. Retrieval: embed every segment, index with hnswlib, and measure
+   precision@10 of 500 random queries against the scripted relevance rule
+   (labeling.py), at four levels of simulated measurement noise. Two
+   baselines per level: the share of the 10 results that merely have the
+   query's class, and precision@10 of 10 random segments.
+3. ANN quality: recall@10 of hnswlib against exact brute-force kNN for the
+   same queries.
+4. Novelty: index 90% of the segments, set the threshold at the 99th
+   percentile of the indexed segments' own 1-NN distances, then report the
+   flag rate on the 10% held out (in-distribution, never indexed) and on
+   200 injected out-of-distribution vectors per band, nearest to farthest.
+
+Every random choice is seeded and the index is built single-threaded, so
+the whole output is deterministic.
+
+Usage: python scripts/run_retrieval_and_novelty_eval.py [path/to/autolabel_cli]
+(default: $AUTOLABEL_CLI, else build/autolabel_cli under the repo root)
 """
 from __future__ import annotations
 
+import os
 import sys
 import tempfile
-import time
 from pathlib import Path
 
 import numpy as np
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "src"))
 
-from maneuver_search.corpus_io import load_maneuver_segments, run_mine_corpus
-from maneuver_search.features import build_feature_matrix, segment_to_raw_feature_vector
-from maneuver_search.index import build_index, query_top_k
-from maneuver_search.labeling import is_relevant
-from maneuver_search.novelty import (
+from maneuver_search.corpus_io import load_maneuver_segments, run_mine_corpus  # noqa: E402
+from maneuver_search.features import build_feature_matrix  # noqa: E402
+from maneuver_search.index import brute_force_top_k, build_index, query_top_k  # noqa: E402
+from maneuver_search.labeling import is_relevant  # noqa: E402
+from maneuver_search.novelty import (  # noqa: E402
+    INJECTED_BANDS,
     calibrate_novelty_threshold,
     generate_injected_novel_raw_vectors,
     novelty_scores,
@@ -28,74 +44,105 @@ from maneuver_search.novelty import (
 
 NUM_SEGMENTS = 220_000
 SEED = 1
-N_QUERIES_FOR_PRECISION = 60
+N_QUERIES = 500
 K = 10
-N_INJECTED_NOVEL = 20
+NOISE_SCALES = [0.0, 0.5, 1.0, 2.0]
+N_INJECTED_PER_BAND = 200
+HOLDOUT_FRACTION = 0.10
 
 
 def find_cli() -> str:
+    if len(sys.argv) > 1:
+        return sys.argv[1]
+    if os.environ.get("AUTOLABEL_CLI"):
+        return os.environ["AUTOLABEL_CLI"]
     repo_root = Path(__file__).resolve().parents[2]
-    for candidate in (repo_root / "build" / "autolabel_cli", repo_root / "build" / "autolabel_cli.exe"):
-        if candidate.exists():
-            return str(candidate)
-    raise FileNotFoundError("autolabel_cli not found under build/; build the C++ side first")
+    candidate = repo_root / "build" / "autolabel_cli"
+    if candidate.exists():
+        return str(candidate)
+    raise FileNotFoundError("autolabel_cli not found; pass its path or set AUTOLABEL_CLI")
 
 
 def main() -> None:
     cli = find_cli()
-    print(f"Using autolabel_cli: {cli}")
-
     with tempfile.TemporaryDirectory() as tmp:
         corpus_path = str(Path(tmp) / "corpus.tsv")
         events_path = str(Path(tmp) / "events.tsv")
-        t0 = time.perf_counter()
-        run_mine_corpus(cli, corpus_path, events_path, num_segments=NUM_SEGMENTS, seed=SEED)
-        mine_elapsed = time.perf_counter() - t0
-        print(f"Mined {NUM_SEGMENTS} segments in {mine_elapsed:.1f}s")
-
+        mined = run_mine_corpus(cli, corpus_path, events_path, num_segments=NUM_SEGMENTS, seed=SEED)
         segments = load_maneuver_segments(corpus_path, events_path)
 
-    print(f"Loaded {len(segments)} maneuver segments")
+    print("autolabel_cli mine-corpus (events per class, before one-label-per-segment):")
+    for line in mined.splitlines():
+        line = line.split(" elapsed_s=")[0]
+        if not line.rstrip().endswith(": 0"):
+            print(f"  {line.strip()}")
+    print(f"segments loaded: {len(segments)}")
     by_label: dict[str, int] = {}
     for s in segments:
         by_label[s.label] = by_label.get(s.label, 0) + 1
     for label, count in sorted(by_label.items()):
-        print(f"  {label}: {count}")
+        print(f"  label {label}: {count}")
 
-    noise_rng = np.random.default_rng(SEED)
-    matrix, scaler = build_feature_matrix(segments, rng=noise_rng)
-    t0 = time.perf_counter()
-    index = build_index(matrix)
-    index_elapsed = time.perf_counter() - t0
-    print(f"Built hnswlib index over {index.n_items} items, dim={index.dim}, in {index_elapsed:.2f}s")
+    n = len(segments)
+    query_idx = np.random.default_rng(20261008).choice(n, size=N_QUERIES, replace=False)
 
-    # --- Precision@10 against a 600-pair scripted-relevance labeled set ---
-    rng = np.random.default_rng(20261008)
-    query_idx = rng.choice(len(segments), size=N_QUERIES_FOR_PRECISION, replace=False)
-    query_vectors = matrix[query_idx]
-    labels, _distances = query_top_k(index, query_vectors, k=K + 1)  # +1 since self is almost always included
+    # Random-retrieval baseline: relevance of 10 random segments per query.
+    rand_rng = np.random.default_rng(7)
+    rand_relevant = 0
+    for qi in query_idx:
+        for r in rand_rng.choice(n, size=K, replace=False):
+            rand_relevant += is_relevant(segments[qi], segments[r])
+    print(f"\nrandom retrieval baseline precision@10: {rand_relevant}/{N_QUERIES * K} = "
+          f"{rand_relevant / (N_QUERIES * K):.4f}")
 
-    total_pairs = 0
-    relevant_pairs = 0
-    for row, qi in zip(labels, query_idx):
-        query_seg = segments[qi]
-        result_ids = [r for r in row if r != qi][:K]
-        for r in result_ids:
-            total_pairs += 1
-            if is_relevant(query_seg, segments[r]):
-                relevant_pairs += 1
-    precision_at_10 = relevant_pairs / total_pairs
-    print(f"\nPrecision@10: {relevant_pairs}/{total_pairs} = {precision_at_10:.4f} ({N_QUERIES_FOR_PRECISION} queries x {K} results)")
+    print("\nprecision@10 by embedding noise (noise_scale multiplies the per-feature sigmas in features.py)")
+    for scale in NOISE_SCALES:
+        matrix, scaler = build_feature_matrix(segments, rng=np.random.default_rng(SEED), noise_scale=scale)
+        index = build_index(matrix)
+        labels, _ = query_top_k(index, matrix[query_idx], k=K + 1)
+        relevant = same_class = total = 0
+        for row, qi in zip(labels, query_idx):
+            for r in [r for r in row if r != qi][:K]:
+                total += 1
+                relevant += is_relevant(segments[qi], segments[r])
+                same_class += segments[qi].label == segments[r].label
+        print(f"  noise_scale={scale}: precision@10 {relevant}/{total} = {relevant / total:.4f}; "
+              f"same-class share {same_class}/{total} = {same_class / total:.4f}")
+        if scale == 1.0:
+            matrix_at_1, scaler_at_1, labels_at_1 = matrix, scaler, labels
 
-    # --- Novelty inversion: 20 injected unseen scene types ---
-    threshold = calibrate_novelty_threshold(index, matrix, percentile=99.0)
-    injected_raw = generate_injected_novel_raw_vectors(N_INJECTED_NOVEL, rng)
-    injected_scaled = scaler.transform(injected_raw).astype(np.float32)
-    injected_scores = novelty_scores(index, injected_scaled)
-    n_caught = int(np.sum(injected_scores > threshold))
-    print(f"\nNovelty threshold (99th percentile of in-distribution 1-NN distance): {threshold:.4f}")
-    print(f"Injected unseen scene types caught: {n_caught} of {N_INJECTED_NOVEL}")
-    print(f"  injected scores: {np.round(injected_scores, 3).tolist()}")
+    # hnswlib against exact kNN, same queries, noise_scale=1.0
+    exact = np.empty((N_QUERIES, K), dtype=np.int64)
+    for start in range(0, N_QUERIES, 50):
+        chunk = query_idx[start:start + 50]
+        for j, qi in enumerate(chunk):
+            d2 = np.sum((matrix_at_1 - matrix_at_1[qi]) ** 2, axis=1)
+            d2[qi] = np.inf
+            exact[start + j] = np.argpartition(d2, K)[:K]
+    hits = 0
+    for row, qi, ex in zip(labels_at_1, query_idx, exact):
+        approx = [r for r in row if r != qi][:K]
+        hits += len(set(approx) & set(ex.tolist()))
+    print(f"\nhnswlib recall@10 vs exact kNN (noise_scale=1.0, M=16, ef_construction=200, ef_search=64): "
+          f"{hits}/{N_QUERIES * K} = {hits / (N_QUERIES * K):.4f}")
+
+    # Novelty: index 90%, hold out 10%
+    perm = np.random.default_rng(99).permutation(n)
+    n_hold = int(n * HOLDOUT_FRACTION)
+    held, kept = perm[:n_hold], perm[n_hold:]
+    nov_index = build_index(matrix_at_1[kept])
+    threshold = calibrate_novelty_threshold(nov_index, matrix_at_1[kept], percentile=99.0)
+    held_scores = novelty_scores(nov_index, matrix_at_1[held])
+    flagged_held = int(np.sum(held_scores > threshold))
+    print(f"\nnovelty index: {len(kept)} segments; "
+          f"threshold = 99th percentile of indexed 1-NN distances = {threshold:.4f}")
+    print(f"  held-out in-distribution segments flagged novel: {flagged_held}/{n_hold} = {flagged_held / n_hold:.4f}")
+    inj_rng = np.random.default_rng(2026)
+    for band in INJECTED_BANDS:
+        raw = generate_injected_novel_raw_vectors(N_INJECTED_PER_BAND, inj_rng, band=band)
+        scores = novelty_scores(nov_index, scaler_at_1.transform(raw).astype(np.float32))
+        caught = int(np.sum(scores > threshold))
+        print(f"  injected band {band}: flagged {caught}/{N_INJECTED_PER_BAND}, median score {np.median(scores):.3f}")
 
 
 if __name__ == "__main__":

@@ -9,6 +9,17 @@
 
 namespace radar {
 
+// What a gated (track, detection) pair costs in the GNN assignment.
+//   kLikelihood:  d^2 + ln det(S), the negative log-likelihood of the
+//                 detection under the track's predicted measurement density
+//                 (up to a constant). The default.
+//   kMahalanobis: d^2 alone. Kept only to reproduce the track-continuity
+//                 comparison in DESIGN.md: with d^2 alone, a new tentative
+//                 track (velocity prior of 400 m/s, gate over a kilometer
+//                 wide) looks closer to every detection than an established
+//                 track does, and takes the established track's detection.
+enum class AssociationCost : std::uint8_t { kLikelihood = 0, kMahalanobis = 1 };
+
 struct TrackerParams {
     double dt_seconds = 1.0;
     double gate_threshold = 9.21034; // kChiSquareGate99_2dof, duplicated to avoid a header cycle
@@ -17,6 +28,7 @@ struct TrackerParams {
     int confirm_window_n = 5;           // M-of-N window size
     int confirm_hits_m = 3;             // hits needed within the window to confirm
     int delete_consecutive_misses = 3;  // consecutive misses that deletes a confirmed track
+    AssociationCost cost = AssociationCost::kLikelihood;
 };
 
 struct Track {

@@ -1,0 +1,7 @@
+Timing files kept from the repository's first version, unchanged.
+
+They were measured on the same desktop (AMD Ryzen 7 7800X3D, WSL2 Ubuntu 22.04, g++ 11.4)
+at a quieter moment, with the earlier code: the tracker then used the Mahalanobis-only
+association cost (now `--cost=mahalanobis`). The current default cost and the runs in the
+parent folder differ, so compare these only as a rough reference for an idle machine.
+The autolabel bench file holds three runs.

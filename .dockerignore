@@ -1,0 +1,10 @@
+build
+build-*
+out
+.git
+**/venv
+**/venv_linux
+**/__pycache__
+**/.pytest_cache
+*.scanlog
+*.sqlite3

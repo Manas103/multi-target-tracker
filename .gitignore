@@ -1,5 +1,4 @@
-# Build outputs. Regenerate with:
-#   cmake -S . -B build -DCMAKE_BUILD_TYPE=Release && cmake --build build -j2
+# Build outputs: cmake -S . -B build -DCMAKE_BUILD_TYPE=Release && cmake --build build
 build/
 build-*/
 out/
@@ -13,8 +12,7 @@ CMakeFiles/
 CMakeCache.txt
 compile_commands.json
 
-# GoogleTest is fetched by CMake FetchContent at configure time, never
-# vendored. Regenerates automatically on the next `cmake -S . -B build`.
+# GoogleTest is fetched by CMake FetchContent at configure time, never vendored.
 _deps/
 
 # Python
@@ -25,31 +23,14 @@ venv_linux/
 .venv/
 .pytest_cache/
 
-# maneuver_search's 220,000-segment mining corpus and mined events are
-# large, regenerable simulation output, not source. Regenerate with:
-#   ./build/autolabel_cli mine-corpus /tmp/corpus.tsv /tmp/events.tsv 220000 1
+# Large regenerable simulation output (scripts/reproduce.sh writes into a temp dir)
 maneuver_search/*.tsv
+*.scanlog
+scenarios/
+docs_data/
+*.sqlite3
 
 # IDE / editor
 .vscode/
 .idea/
 *.swp
-
-# Recorded scan logs and scenario batches are large, regenerable simulation
-# output, not source. Regenerate with:
-#   ./build/radar_cli record docs_data/session.log <num_scans>
-#   python3 python_reference/generate_scenarios.py --out scenarios/
-*.scanlog
-scenarios/
-docs_data/
-
-# Loaded SQLite databases are regenerable from docs/sample_events.tsv (or
-# any autolabel_cli mine output). Regenerate with:
-#   python3 python_reference/events_to_sqlite.py docs/sample_events.tsv docs/sample_events.sqlite3
-*.sqlite3
-
-# The raw DF17 frame fixture for the ADS-B cross-check is regenerable test
-# input, not an output artifact; docs/fusion_adsb_crosscheck_output.txt is
-# the actual measured result. Regenerate with:
-#   ./build/fusion_cli adsb-roundtrip-export docs/fusion_adsb_frames.txt 300 7
-docs/fusion_adsb_frames.txt

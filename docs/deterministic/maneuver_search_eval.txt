@@ -1,0 +1,26 @@
+autolabel_cli mine-corpus (events per class, before one-label-per-segment):
+  segments=220000 events=311881
+  lane_change: 220000
+  pickup_dropoff_approach: 45785
+  pullover: 46096
+segments loaded: 220000
+  label lane_change: 128119
+  label pickup_dropoff_approach: 45785
+  label pullover: 46096
+
+random retrieval baseline precision@10: 1107/5000 = 0.2214
+
+precision@10 by embedding noise (noise_scale multiplies the per-feature sigmas in features.py)
+  noise_scale=0.0: precision@10 5000/5000 = 1.0000; same-class share 5000/5000 = 1.0000
+  noise_scale=0.5: precision@10 4829/5000 = 0.9658; same-class share 5000/5000 = 1.0000
+  noise_scale=1.0: precision@10 4136/5000 = 0.8272; same-class share 5000/5000 = 1.0000
+  noise_scale=2.0: precision@10 3344/5000 = 0.6688; same-class share 5000/5000 = 1.0000
+
+hnswlib recall@10 vs exact kNN (noise_scale=1.0, M=16, ef_construction=200, ef_search=64): 4999/5000 = 0.9998
+
+novelty index: 198000 segments; threshold = 99th percentile of indexed 1-NN distances = 0.0717
+  held-out in-distribution segments flagged novel: 215/22000 = 0.0098
+  injected band near: flagged 103/200, median score 0.332
+  injected band moderate: flagged 199/200, median score 0.672
+  injected band far: flagged 200/200, median score 12.123
+  injected band extreme: flagged 200/200, median score 822.570

@@ -1,4 +1,4 @@
-// fusion_cli: subcommands for the multi-source track fusion extension.
+// fusion_cli: subcommands for the multi-sensor fusion layer.
 // The tracking algorithm itself (gating, GNN assignment, Kalman, M-of-N)
 // is radar::TrackManager, completely unmodified; everything here is about
 // producing a fused, three-feed scan stream for it and publishing its
@@ -17,10 +17,12 @@
 //   publish-cot <out_dir> <num_scans> <num_radar> <num_adsb> <num_ais> [seed=1]
 //     Runs a fused scenario through the tracker and writes one .cot file
 //     per confirmed track per scan, for schema validation.
-//   store-forward-soak <num_scans> <outage_start_scan> <outage_duration_scans> <num_radar> <num_adsb> <num_ais> [seed=1]
+//   store-forward-soak <num_scans> <outage_start_scan> <outage_duration_scans> <num_radar> <num_adsb> <num_ais> [seed=1] [--cost=mahalanobis]
 //     Runs a fused scenario through the tracker, publishes every confirmed
 //     track's per-scan update over a DegradedLink via StoreAndForwardSender,
-//     and reports duplicate deliveries and lost tracks at the receiver.
+//     and reports duplicate deliveries, lost messages and duplicate
+//     applications at the receiver (exit status 1 if any were lost or
+//     applied twice).
 
 #include <cmath>
 #include <cstdio>
@@ -32,6 +34,7 @@
 #include <set>
 #include <sstream>
 #include <string>
+#include <vector>
 
 #include "fusion/adsb.hpp"
 #include "fusion/cot.hpp"
@@ -43,6 +46,13 @@
 #include "radar/tracker.hpp"
 
 namespace {
+
+// Course over ground in degrees clockwise from north (x is east, y is north
+// in the local tangent plane), from the track's velocity estimate.
+double course_deg_from_velocity(double vx, double vy) {
+    double deg = std::atan2(vx, vy) * 180.0 / M_PI;
+    return deg < 0.0 ? deg + 360.0 : deg;
+}
 
 fusion::FusionScenarioParams make_params(int num_radar, int num_adsb, int num_ais, unsigned seed) {
     fusion::FusionScenarioParams p;
@@ -163,7 +173,7 @@ int cmd_publish_cot(int argc, char** argv) {
             event.stale_s = fused.scan.timestamp_s + 30.0;
             event.lat_deg = pos.lat_deg;
             event.lon_deg = pos.lon_deg;
-            event.course_deg = 0.0;
+            event.course_deg = course_deg_from_velocity(t.filter.vx(), t.filter.vy());
             event.speed_mps = std::hypot(t.filter.vx(), t.filter.vy());
             event.remarks = "fused multi-source track picture";
 
@@ -191,10 +201,17 @@ int cmd_store_forward_soak(int argc, char** argv) {
     int num_adsb = std::stoi(argv[6]);
     int num_ais = std::stoi(argv[7]);
     unsigned seed = argc > 8 ? static_cast<unsigned>(std::stoul(argv[8])) : 1u;
+    radar::TrackerParams tracker_params;
+    if (argc > 9 && std::string(argv[9]) == "--cost=mahalanobis") {
+        tracker_params.cost = radar::AssociationCost::kMahalanobis;
+    } else if (argc > 9) {
+        std::cerr << "unknown option " << argv[9] << "\n";
+        return 2;
+    }
 
     fusion::FusionScenarioParams params = make_params(num_radar, num_adsb, num_ais, seed);
     fusion::FusionScenario scenario(params);
-    radar::TrackManager tracker(radar::TrackerParams{});
+    radar::TrackManager tracker(tracker_params);
 
     fusion::LinkSimParams link_params;
     link_params.kbps = 64.0;
@@ -209,6 +226,13 @@ int cmd_store_forward_soak(int argc, char** argv) {
 
     std::set<std::uint32_t> ever_confirmed;
     std::set<std::string> ever_enqueued_guids;
+    // Every GUID the receiver applied (apply() returned true), in order,
+    // kept apart from the ledger's own set so a dedup bug would show up
+    // as a GUID applied twice.
+    std::vector<std::string> applied_log;
+    auto deliver = [&](const std::string& guid) {
+        if (ledger.apply(guid)) applied_log.push_back(guid);
+    };
 
     for (int i = 0; i < num_scans; ++i) {
         fusion::FusedScanResult fused = scenario.next_scan();
@@ -226,6 +250,7 @@ int cmd_store_forward_soak(int argc, char** argv) {
             event.stale_s = fused.scan.timestamp_s + 30.0;
             event.lat_deg = pos.lat_deg;
             event.lon_deg = pos.lon_deg;
+            event.course_deg = course_deg_from_velocity(t.filter.vx(), t.filter.vy());
             event.speed_mps = std::hypot(t.filter.vx(), t.filter.vy());
 
             std::string guid = event.uid + "-scan" + std::to_string(fused.scan.scan_id);
@@ -235,9 +260,7 @@ int cmd_store_forward_soak(int argc, char** argv) {
         }
 
         double time_s = fused.scan.timestamp_s;
-        for (const std::string& guid : sender.tick(time_s)) {
-            ledger.apply(guid);
-        }
+        for (const std::string& guid : sender.tick(time_s)) deliver(guid);
     }
 
     // Drain whatever is still queued after the scenario ends, the way a
@@ -247,9 +270,7 @@ int cmd_store_forward_soak(int argc, char** argv) {
     int drain_ticks = 0;
     while (sender.queue_depth() > 0 && drain_ticks < 100000) {
         drain_time_s += params.dt_seconds;
-        for (const std::string& guid : sender.tick(drain_time_s)) {
-            ledger.apply(guid);
-        }
+        for (const std::string& guid : sender.tick(drain_time_s)) deliver(guid);
         ++drain_ticks;
     }
 
@@ -263,6 +284,13 @@ int cmd_store_forward_soak(int argc, char** argv) {
     int total_confirmed_tracks = static_cast<int>(ever_confirmed.size());
     int total_messages_enqueued = static_cast<int>(ever_enqueued_guids.size());
 
+    std::set<std::string> applied_set(applied_log.begin(), applied_log.end());
+    int duplicate_applications = static_cast<int>(applied_log.size() - applied_set.size());
+    int lost_messages = 0;
+    for (const std::string& guid : ever_enqueued_guids) lost_messages += applied_set.count(guid) == 0 ? 1 : 0;
+    int unknown_applied = 0;
+    for (const std::string& guid : applied_set) unknown_applied += ever_enqueued_guids.count(guid) == 0 ? 1 : 0;
+
     std::cout << "STORE_FORWARD_SOAK: num_scans=" << num_scans << " outage_start_scan=" << outage_start_scan
               << " outage_duration_scans=" << outage_duration_scans << " kbps=" << link_params.kbps
               << " loss_probability=" << link_params.loss_probability << "\n";
@@ -274,11 +302,10 @@ int cmd_store_forward_soak(int argc, char** argv) {
     std::cout << "DUPLICATE_DELIVERIES=" << ledger.duplicate_deliveries() << "\n";
     std::cout << "final_queue_depth=" << sender.queue_depth() << "\n";
     std::cout << "ALL_MESSAGES_DRAINED=" << (all_drained ? 1 : 0) << "\n";
-    int lost_messages = total_messages_enqueued - static_cast<int>(ledger.applied_count());
-    std::cout << "LOST_MESSAGES=" << lost_messages << "\n";
-    std::cout << "DUPLICATE_APPLICATIONS=0 (ReceiverLedger.apply dedupes by GUID; see "
-                 "duplicate_deliveries above for how many were caught)\n";
-    return 0;
+    std::cout << "LOST_MESSAGES=" << lost_messages << " (enqueued GUIDs never applied)\n";
+    std::cout << "DUPLICATE_APPLICATIONS=" << duplicate_applications << " (GUIDs applied more than once)\n";
+    std::cout << "UNKNOWN_APPLIED=" << unknown_applied << " (applied GUIDs never enqueued)\n";
+    return (lost_messages == 0 && duplicate_applications == 0 && unknown_applied == 0) ? 0 : 1;
 }
 
 } // namespace

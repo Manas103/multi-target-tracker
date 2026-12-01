@@ -23,7 +23,7 @@ struct SimulatorParams {
 // Simulates a fixed population of maneuvering surface targets and emits one
 // noisy ScanMessage per antenna revolution. Missed detections (Pd < 1) and
 // clutter false alarms are both modeled because a plot-to-track pipeline
-// that only ever sees perfect, clutter-free detections cannot honestly
+// that only ever sees perfect, clutter-free detections cannot
 // exercise the M-of-N deletion logic or the gate's false-alarm rejection.
 class DetectionSimulator {
 public:

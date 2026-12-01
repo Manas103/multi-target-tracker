@@ -1,3 +1,0 @@
-total_files=348
-schema_valid=348/348
-lat_lon_range_valid=348/348

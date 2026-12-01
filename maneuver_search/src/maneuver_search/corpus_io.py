@@ -10,9 +10,8 @@ indexing purposes each segment needs exactly one label, so this module
 assigns the most specific one that fired, in priority order
 pickup_dropoff_approach > pullover > lane_change. This is a Python-side
 labeling convention for the index, not a change to what the C++ miner
-measured: every count reported in the README's Measured results table is
-read directly from `autolabel_cli mine-corpus`'s own stdout, before any
-de-duplication.
+measured: the per-class event counts in docs/ come straight from
+`autolabel_cli mine-corpus`, before this de-duplication.
 """
 from __future__ import annotations
 
@@ -42,11 +41,15 @@ class ManeuverSegment:
     x_at_detection: float
 
 
-def run_mine_corpus(cli_path: str, corpus_path: str, events_path: str, num_segments: int, seed: int) -> None:
-    subprocess.run(
+def run_mine_corpus(cli_path: str, corpus_path: str, events_path: str, num_segments: int, seed: int) -> str:
+    """Runs the miner and returns its stdout (per-class event counts)."""
+    result = subprocess.run(
         [cli_path, "mine-corpus", corpus_path, events_path, str(num_segments), str(seed)],
         check=True,
+        capture_output=True,
+        text=True,
     )
+    return result.stdout
 
 
 def _load_events(events_path: str) -> dict[tuple[int, int], dict[str, tuple[int, int]]]:

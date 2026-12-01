@@ -1,0 +1,4 @@
+DENSE_ORACLE_COMPARISON: 3 of 3 sessions identical (500 targets, 500 scans each, 1500 scan lines compared)
+seed=1 scans=500 identical=yes final_confirmed=500 tracks_spawned=2221 gated_components=123383 components_without_full_matching=100 largest_component_nodes=941
+seed=2 scans=500 identical=yes final_confirmed=500 tracks_spawned=2272 gated_components=123100 components_without_full_matching=121 largest_component_nodes=929
+seed=3 scans=500 identical=yes final_confirmed=501 tracks_spawned=2224 gated_components=123281 components_without_full_matching=112 largest_component_nodes=773

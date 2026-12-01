@@ -1,27 +1,32 @@
 #!/usr/bin/env python3
 """Independent Python reference tracker.
 
-This is a separate implementation of the same specification the C++ side
-implements (chi-square-gated nearest-neighbor association, a constant-
-velocity Kalman filter, M-of-N confirm/delete), written from scratch in
-pure Python with no shared code and no code generation from the C++ side.
-Where it must match the C++ side, it matches by specification (the same
-chi-square threshold is a published statistical constant, not shared
-code; the same M-of-N window sizes are a chosen tracker parameter, not an
-algorithmic shortcut) -- not by translation.
+A separate implementation of the specification the C++ tracker
+implements (chi-square-gated global nearest neighbor association, a
+constant-velocity Kalman filter, M-of-N confirm/delete), written from
+scratch in pure Python with no shared code. Where it must match the C++
+side it matches by specification: the chi-square gate is a published
+constant, the M-of-N windows are tracker parameters.
 
-The assignment step deliberately does NOT use the Hungarian algorithm the
-C++ side uses. For the small scenario sizes this oracle is run over (a
-handful of targets), it instead brute-forces every possible one-to-one
-matching within a gated group and keeps the minimum-cost one. That is a
-different algorithm arriving at the same exact optimum, which is a
-stronger independence guarantee than re-implementing Hungarian a second
-time would be.
+Association specification (both sides): inside each connected component
+of the gate graph, choose the set of one-to-one (track, detection) pairs
+that minimizes
+
+    sum(cost of each chosen pair) + NON_ASSIGNMENT_COST * (unassigned tracks + unassigned detections)
+
+where a pair's cost is d^2 + ln det(S) (squared Mahalanobis distance plus
+the log-determinant of the track's innovation covariance, the negative
+log-likelihood up to a constant), a pair is gated when d^2 is under the
+chi-square 99% threshold, and only gated pairs may be chosen. The C++ side solves this with the Hungarian algorithm
+on a padded square matrix. This file solves it with a different algorithm,
+successive shortest paths on a min-cost flow network (Bellman-Ford on the
+residual graph), stopping when the next augmenting path no longer lowers
+the total. tests/test_reference_tracker.py checks that solver against
+exhaustive enumeration of every partial matching on random small graphs.
 """
 
 from __future__ import annotations
 
-import itertools
 import math
 import sys
 from dataclasses import dataclass, field
@@ -33,6 +38,11 @@ DELETE_CONSECUTIVE_MISSES = 3
 PROCESS_NOISE_DENSITY = 4.0
 MEASUREMENT_SIGMA_M = 50.0
 DT_SECONDS = 1.0
+# Cost of leaving one track or one detection of a gated component
+# unassigned: half of ten times the gate. Leaving a gated pair unmatched
+# costs 2 x 46.05, more than any gated pair costs (d^2 < 9.21 plus
+# ln det(S), which stays under 35 for the tracks this tracker keeps alive).
+NON_ASSIGNMENT_COST = 0.5 * 10.0 * CHI_SQUARE_GATE_99_2DOF
 
 
 def mat4_identity():
@@ -134,12 +144,6 @@ class KalmanCV:
         self.p = mat_mul(i_minus_kh, self.p)
 
 
-def mahalanobis_sq(y, s):
-    s_inv = mat2_inv(s)
-    sy = mat_vec(s_inv, y)
-    return y[0] * sy[0] + y[1] * sy[1]
-
-
 @dataclass
 class Track:
     id: int
@@ -149,43 +153,67 @@ class Track:
     consecutive_misses: int = 0
 
 
-def solve_component_brute_force(track_ids, det_ids, cost):
-    """Optimal one-to-one matching within one gated group, found by trying
-    every permutation of the smaller side against the larger side. This is
-    exponential in group size, which is fine here: gated groups in these
-    small scenarios are a handful of targets at most.
-    """
-    if not track_ids or not det_ids:
-        return []
-    if len(track_ids) <= len(det_ids):
-        rows, cols = track_ids, det_ids
-        row_is_track = True
-    else:
-        rows, cols = det_ids, track_ids
-        row_is_track = False
+def solve_component_min_cost_flow(track_ids, det_ids, cost):
+    """Optimal partial matching for one gated component (see the module
+    docstring for the objective), by successive shortest paths.
 
-    best_cost = math.inf
-    best_perm = None
-    for perm in itertools.permutations(cols, len(rows)):
-        total = 0.0
-        ok = True
-        for r, c in zip(rows, perm):
-            cst = cost.get((r, c) if row_is_track else (c, r))
-            if cst is None:
-                ok = False
+    Network: source -> each track (capacity 1, cost 0), track -> detection
+    for every gated pair (capacity 1, cost = pair cost - 2 * NON_ASSIGNMENT_COST,
+    i.e. negative), each detection -> sink (capacity 1, cost 0). Each
+    augmentation adds one more matched pair at the cheapest marginal cost;
+    marginal costs never decrease, so the first augmenting path whose cost
+    is not negative means no further pair can lower the objective.
+    """
+    nodes = ["S"] + [("t", t) for t in track_ids] + [("d", d) for d in det_ids] + ["T"]
+    index = {n: i for i, n in enumerate(nodes)}
+    n = len(nodes)
+    # edge list: [to, capacity, cost, reverse edge index]
+    graph = [[] for _ in range(n)]
+
+    def add_edge(u, v, c):
+        graph[u].append([v, 1, c, len(graph[v])])
+        graph[v].append([u, 0, -c, len(graph[u]) - 1])
+
+    src, snk = index["S"], index["T"]
+    for t in track_ids:
+        add_edge(src, index[("t", t)], 0.0)
+    for d in det_ids:
+        add_edge(index[("d", d)], snk, 0.0)
+    for (t, d), c in sorted(cost.items()):
+        add_edge(index[("t", t)], index[("d", d)], c - 2.0 * NON_ASSIGNMENT_COST)
+
+    while True:
+        dist = [math.inf] * n
+        prev = [None] * n
+        dist[src] = 0.0
+        for _ in range(n - 1):  # Bellman-Ford: the residual graph has negative edges
+            changed = False
+            for u in range(n):
+                if dist[u] == math.inf:
+                    continue
+                for ei, (v, cap, c, _rev) in enumerate(graph[u]):
+                    if cap > 0 and dist[u] + c < dist[v]:
+                        dist[v] = dist[u] + c
+                        prev[v] = (u, ei)
+                        changed = True
+            if not changed:
                 break
-            total += cst
-        if ok and total < best_cost:
-            best_cost = total
-            best_perm = perm
-    if best_perm is None:
-        return []
+        if dist[snk] == math.inf or dist[snk] >= 0.0:
+            break
+        v = snk
+        while v != src:
+            u, ei = prev[v]
+            edge = graph[u][ei]
+            edge[1] -= 1
+            graph[v][edge[3]][1] += 1
+            v = u
+
     result = []
-    for r, c in zip(rows, best_perm):
-        if row_is_track:
-            result.append((r, c))
-        else:
-            result.append((c, r))
+    for t in track_ids:
+        for v, cap, _c, _rev in graph[index[("t", t)]]:
+            node = nodes[v]
+            if isinstance(node, tuple) and node[0] == "d" and cap == 0:
+                result.append((t, node[1]))
     return result
 
 
@@ -220,6 +248,10 @@ class TrackManager:
     def __init__(self):
         self.tracks: list[Track] = []
         self.next_id = 1
+        # Association statistics, reported by run_dense_oracle_comparison.py.
+        self.components = 0
+        self.components_without_full_matching = 0  # matched < min(tracks, detections)
+        self.largest_component = 0
 
     def process_scan(self, scan_id, detections):
         for t in self.tracks:
@@ -230,16 +262,28 @@ class TrackManager:
         for ti, t in enumerate(self.tracks):
             if t.status == "deleted":
                 continue
+            # The innovation covariance depends only on the track, so it is
+            # inverted once per track instead of once per (track, detection).
+            _, s = t.kf.innovation((t.kf.x[0], t.kf.x[1]))
+            s_inv = mat2_inv(s)
+            log_det_s = math.log(s[0][0] * s[1][1] - s[0][1] * s[1][0])
+            px, py = t.kf.x[0], t.kf.x[1]
             for di, det in enumerate(detections):
-                y, s = t.kf.innovation(det)
-                m2 = mahalanobis_sq(y, s)
+                y0, y1 = det[0] - px, det[1] - py
+                m2 = y0 * (s_inv[0][0] * y0 + s_inv[0][1] * y1) + y1 * (s_inv[1][0] * y0 + s_inv[1][1] * y1)
                 if m2 < CHI_SQUARE_GATE_99_2DOF:
-                    edges.append((ti, di, m2))
+                    # gate on d^2, assign on the negative log-likelihood d^2 + ln det(S)
+                    edges.append((ti, di, m2 + log_det_s))
 
         groups = connected_components(edges, list(range(len(self.tracks))), list(range(len(detections))))
         assignments = []
         for g in groups:
-            assignments.extend(solve_component_brute_force(sorted(g["tracks"]), sorted(g["dets"]), g["cost"]))
+            pairs = solve_component_min_cost_flow(sorted(g["tracks"]), sorted(g["dets"]), g["cost"])
+            assignments.extend(pairs)
+            self.components += 1
+            if len(pairs) < min(len(g["tracks"]), len(g["dets"])):
+                self.components_without_full_matching += 1
+            self.largest_component = max(self.largest_component, len(g["tracks"]) + len(g["dets"]))
 
         track_hit = [False] * len(self.tracks)
         det_used = [False] * len(detections)
@@ -312,8 +356,8 @@ def canonical_line(scan_id, confirmed_ids, num_tentative):
     return f"S {scan_id} C{len(confirmed_ids)} T{num_tentative} IDS:{','.join(str(x) for x in confirmed_ids)}\n"
 
 
-def run_over_log(path):
-    tm = TrackManager()
+def run_over_log(path, manager=None):
+    tm = manager if manager is not None else TrackManager()
     lines = []
     for scan_id, dets in read_scan_log(path):
         sid, confirmed_ids, num_tentative = tm.process_scan(scan_id, dets)

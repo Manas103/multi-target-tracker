@@ -145,11 +145,16 @@ std::vector<Association> solve_gated_assignment(const std::vector<GateEdge>& edg
         int local_dets = static_cast<int>(det_local.size());
         int side = std::max(local_tracks, local_dets);
 
-        // Square cost matrix, padded with a dummy-assignment cost that sits
-        // strictly between the real gated cost range (< kChiSquareGate99_2dof)
-        // and the "same component but not itself gated" sentinel
-        // (gate_reject_cost), so Hungarian always prefers a real gate edge,
-        // then a dummy (unassigned), then a same-component non-gated pair.
+        // Square cost matrix. Same-component pairs that are not gated cost
+        // gate_reject_cost; padding rows/columns (when tracks != detections)
+        // cost half that. The number of padding cells used is fixed by the
+        // matrix shape, so the total is
+        //   sum(gated pair costs) - gate_reject_cost * (gated pairs used) + constant,
+        // i.e. every gated pair is worth (gate_reject_cost - its cost). That
+        // is the "fixed cost per unassigned track and per unassigned
+        // detection" formulation python_reference/reference_tracker.py
+        // solves independently, and it requires every gated cost to stay
+        // below gate_reject_cost (see TrackManager::process_scan).
         const double dummy_cost = gate_reject_cost * 0.5;
         std::vector<double> cost(static_cast<std::size_t>(side) * side, gate_reject_cost);
         for (int i = 0; i < side; ++i)

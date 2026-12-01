@@ -1,10 +1,8 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <!--
-Authored by this project to match the Cursor-on-Target 2.0 event schema's
-publicly documented structure (event/point/detail/contact/track); it is
-not the official TAK product team's exact XSD file, which is not on this
-machine. See README "Honest framing" for why this substitution is
-disclosed rather than silent.
+Written for this repository to match the publicly documented structure
+of a Cursor-on-Target 2.0 event (event/point/detail/contact/track). It is
+not the official CoT schema file.
 -->
 <xs:schema xmlns:xs="http://www.w3.org/2001/XMLSchema">
   <xs:element name="event">

@@ -1,0 +1,12 @@
+STORE_FORWARD_SOAK: num_scans=3600 outage_start_scan=1200 outage_duration_scans=600 kbps=64 loss_probability=0.2
+total_confirmed_tracks=53
+total_messages_enqueued=21588
+forward_attempts=252878
+forward_successes=27053
+applied_count=21588
+DUPLICATE_DELIVERIES=5465
+final_queue_depth=0
+ALL_MESSAGES_DRAINED=1
+LOST_MESSAGES=0 (enqueued GUIDs never applied)
+DUPLICATE_APPLICATIONS=0 (GUIDs applied more than once)
+UNKNOWN_APPLIED=0 (applied GUIDs never enqueued)

@@ -1,9 +1,6 @@
-"""Loads autolabel_cli's event TSV output into a SQLite database. The C++
-side never links SQLite directly (section 2 of BUILDER.md's repository
-hygiene rule against unjustified heavy vendored dependencies: the SQLite
-amalgamation is an 8MB+ single file, and this repo's whole budget is 65 to
-500KB); the storage format the project claims is this: mine to a plain TSV,
-then load it, which is one `sqlite3.connect()` call away from queryable.
+"""Loads autolabel_cli's event TSV output into a SQLite database with
+indexes on segment and event class, so mined events can be queried with
+SQL. The C++ miner writes a plain TSV and does not link SQLite.
 
 Usage: python3 events_to_sqlite.py <events.tsv> <out.sqlite3>
 """

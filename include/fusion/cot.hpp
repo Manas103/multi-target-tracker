@@ -6,9 +6,9 @@
 namespace fusion::cot {
 
 // One Cursor-on-Target event, the shape `build_event` renders to XML and
-// `cot_schema.xsd` (docs/) validates. `time_s` is seconds since a fixed
+// python_reference/cot_event.xsd validates. `time_s` is seconds since a fixed
 // scenario epoch (2026-01-01T00:00:00Z), not wall-clock time: this is a
-// synthetic scenario, not a live feed, and the README says so.
+// synthetic scenario, not a live feed.
 struct Event {
     std::string uid;
     std::string type;       // CoT 2525-style type, e.g. "a-u-A" (air), "a-u-S" (surface)

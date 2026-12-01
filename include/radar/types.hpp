@@ -5,8 +5,7 @@
 
 namespace radar {
 
-// Upper bound on targets per scan. Sized for the 500-target claim with a
-// little headroom; the ring buffer and ScanMessage size are both derived
+// Upper bound on detections per scan. Sized for 500 targets plus clutter; the ring buffer and ScanMessage size are both derived
 // from this constant.
 constexpr int kMaxTargets = 600;
 

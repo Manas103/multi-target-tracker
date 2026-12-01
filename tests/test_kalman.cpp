@@ -75,9 +75,9 @@ TEST(Kalman, ConvergesOnStationaryTargetAndCovarianceStaysBounded) {
     // A first version of this test used a 20.0m tolerance; on this seed the
     // converged estimate landed 22.09m from truth (measured, not a bug: the
     // filter's own steady-state covariance implies a few-sigma excursion is
-    // expected roughly 1 run in 20 at 20m). Reported honestly in the README
-    // Findings section rather than re-rolling the seed until it passed;
-    // 30.0m is still well inside a single raw measurement's 50m sigma.
+    // expected roughly 1 run in 20 at 20m). The tolerance was widened
+    // rather than re-rolling the seed until it passed; 30.0m is still well
+    // inside a single raw measurement's 50m sigma.
     EXPECT_NEAR(kf.x(), true_x, 30.0);
     EXPECT_NEAR(kf.y(), true_y, 30.0);
     EXPECT_LT(kf.position_covariance_trace(), 2500.0); // well below the 50^2 * 2 raw-measurement variance

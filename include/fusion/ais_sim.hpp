@@ -21,7 +21,7 @@ struct AisSimParams {
 // A simulated AIS-shaped position report (the fields a real AIS Class A
 // position report, message type 1/2/3, carries). "AIS-shaped" because
 // this is not a bit-level AIS/NMEA encoding the way adsb.hpp's frames are
-// a real DF17 encoding; see the README "Honest framing".
+// a real DF17 encoding; see DESIGN.md, "Scope".
 struct AisReport {
     std::uint32_t mmsi = 0;
     double lat_deg = 0.0;

@@ -1,0 +1,66 @@
+date: 2026-12-01T17:56Z
+cpu: AMD Ryzen 7 7800X3D 8-Core Processor, 12 logical cores visible
+kernel: 6.6.87.2-microsoft-standard-WSL2
+compiler: g++ (Ubuntu 11.4.0-1ubuntu1~22.04.3) 11.4.0
+load average before run: 2.17 1.67 1.52
+command: radar_cli latency-bench 10000 500 <seed> [cost], interleaved
+--- seed=1 cost=likelihood
+num_targets=500 num_scans=10000
+min_ms=0.503734
+mean_ms=3.85458
+p50_ms=3.32229
+p99_ms=8.70649
+WORST_CASE_MS=13.9922
+worst_scan_number=9574
+worst_after_scan_10_ms=13.9922
+missed_deadlines_at_1000ms=0
+--- seed=1 cost=--cost=mahalanobis
+num_targets=500 num_scans=10000
+min_ms=0.376398
+mean_ms=3.67782
+p50_ms=3.07476
+p99_ms=9.13643
+WORST_CASE_MS=31.4606
+worst_scan_number=3621
+worst_after_scan_10_ms=31.4606
+missed_deadlines_at_1000ms=0
+--- seed=2 cost=likelihood
+num_targets=500 num_scans=10000
+min_ms=0.594006
+mean_ms=3.73893
+p50_ms=3.35447
+p99_ms=8.30627
+WORST_CASE_MS=17.8788
+worst_scan_number=8971
+worst_after_scan_10_ms=17.8788
+missed_deadlines_at_1000ms=0
+--- seed=2 cost=--cost=mahalanobis
+num_targets=500 num_scans=10000
+min_ms=0.366634
+mean_ms=3.57557
+p50_ms=3.1182
+p99_ms=7.6448
+WORST_CASE_MS=14.5341
+worst_scan_number=5666
+worst_after_scan_10_ms=14.5341
+missed_deadlines_at_1000ms=0
+--- seed=3 cost=likelihood
+num_targets=500 num_scans=10000
+min_ms=0.535496
+mean_ms=3.89663
+p50_ms=3.46379
+p99_ms=8.70873
+WORST_CASE_MS=16.645
+worst_scan_number=805
+worst_after_scan_10_ms=16.645
+missed_deadlines_at_1000ms=0
+--- seed=3 cost=--cost=mahalanobis
+num_targets=500 num_scans=10000
+min_ms=0.50812
+mean_ms=3.61897
+p50_ms=3.14907
+p99_ms=8.14786
+WORST_CASE_MS=15.2051
+worst_scan_number=5541
+worst_after_scan_10_ms=15.2051
+missed_deadlines_at_1000ms=0

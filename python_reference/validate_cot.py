@@ -1,9 +1,10 @@
 """Validates every Cursor-on-Target event XML file in a directory against
-`cot_event.xsd` (this project's own XSD, matching the publicly documented
-CoT 2.0 event schema's structure; see the README "Honest framing" for why
-this is not the official TAK product's exact XSD), plus two semantic
-invariants an XSD's `xs:double` type cannot express on its own: latitude
-in [-90, 90] and longitude in [-180, 180].
+`cot_event.xsd` (written for this repository to match the publicly
+documented CoT 2.0 event structure; not the official schema file), plus range
+checks an XSD's `xs:double` type cannot express on its own: latitude
+in [-90, 90], longitude in [-180, 180], course in [0, 360], speed >= 0.
+It also counts distinct course values, which caught every event once
+reporting course 0.
 
 Usage: python3 validate_cot.py <directory-of-.cot-files>
 """
@@ -20,6 +21,7 @@ def validate_directory(directory: Path, xsd_path: Path) -> dict:
     schema_valid = 0
     range_valid = 0
     failures = []
+    courses = set()
 
     for path in files:
         tree = etree.parse(str(path))
@@ -32,16 +34,21 @@ def validate_directory(directory: Path, xsd_path: Path) -> dict:
         point = tree.getroot().find("point")
         lat = float(point.get("lat"))
         lon = float(point.get("lon"))
-        if -90.0 <= lat <= 90.0 and -180.0 <= lon <= 180.0:
+        track = tree.getroot().find("detail/track")
+        course = float(track.get("course"))
+        speed = float(track.get("speed"))
+        if -90.0 <= lat <= 90.0 and -180.0 <= lon <= 180.0 and 0.0 <= course <= 360.0 and speed >= 0.0:
             range_valid += 1
         else:
-            failures.append((path.name, "range", f"lat={lat} lon={lon}"))
+            failures.append((path.name, "range", f"lat={lat} lon={lon} course={course} speed={speed}"))
+        courses.add(round(course, 1))
 
     return {
         "total": len(files),
         "schema_valid": schema_valid,
         "range_valid": range_valid,
         "failures": failures,
+        "distinct_courses": len(courses),
     }
 
 
@@ -51,7 +58,8 @@ def main():
     result = validate_directory(directory, xsd_path)
     print(f"total_files={result['total']}")
     print(f"schema_valid={result['schema_valid']}/{result['total']}")
-    print(f"lat_lon_range_valid={result['range_valid']}/{result['total']}")
+    print(f"range_valid={result['range_valid']}/{result['total']} (lat, lon, course in [0, 360], speed >= 0)")
+    print(f"distinct_course_values={result['distinct_courses']}")
     for name, kind, detail in result["failures"]:
         print(f"FAIL {name} ({kind}): {detail}")
     if result["schema_valid"] != result["total"] or result["range_valid"] != result["total"]:

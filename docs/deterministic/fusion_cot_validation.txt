@@ -1,0 +1,5 @@
+wrote 348 CoT events to cot
+total_files=348
+schema_valid=348/348
+range_valid=348/348 (lat, lon, course in [0, 360], speed >= 0)
+distinct_course_values=269

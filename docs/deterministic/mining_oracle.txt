@@ -1,4 +1,3 @@
-exported 20 segments to /tmp/tmpt7rc0k5v/corpus.tsv
 segments=20 events=611
 EVENT_LOG_SHA256=1aaa89e78971ff5452fba8b0f81c450c06d8d0bb005d56e98e2a1b42dc7ccbd1
   lane_change: 120

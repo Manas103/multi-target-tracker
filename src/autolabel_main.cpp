@@ -5,14 +5,15 @@
 //   bench [num_agents=150] [num_steps=100000] [threads=8] [seed=1]
 //     Runs the pairwise grid-filtered scan alone over one large procedural
 //     corridor scenario and reports pairs scanned, candidates surviving the
-//     prefilter, and throughput. This is the 1.1B/2.4M/96% claim's source.
+//     prefilter, and throughput (docs/deterministic/mining_prefilter.txt,
+//     docs/timing/mining_bench.txt).
 //   mine <out_events.tsv> [num_segments=20] [seed=1]
 //     Runs the full single-agent + pairwise pipeline over the validation
 //     corpus and writes every event to out_events.tsv (one line per event,
 //     radar::sha256-able), printing the event-log hash.
 //   verify-replay [num_segments=20] [seed=1]
 //     Runs `mine` twice over the same validation corpus and compares the
-//     two event-log hashes: the bit-for-bit replay claim.
+//     two event-log hashes (bit-for-bit replay).
 //   export-scenarios <out.tsv> [num_segments=20] [seed=1]
 //     Writes the validation corpus's agent parameters (not mined events) to
 //     a plain-text file the independent Python reference miner reads, so

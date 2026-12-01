@@ -1,0 +1,12 @@
+date: 2026-12-01T18:00Z
+cpu: AMD Ryzen 7 7800X3D 8-Core Processor, 12 logical cores visible
+kernel: 6.6.87.2-microsoft-standard-WSL2
+compiler: g++ (Ubuntu 11.4.0-1ubuntu1~22.04.3) 11.4.0
+load average before run: 4.60 2.90 2.03
+command: radar_cli soak 21600 500 1
+SOAK_DISCLOSURE: measured via an injectable virtual clock, not 6 real hours. VirtualClock advanced 21600 logical 1.0s scan intervals with 0 real sleep between scans; every scan's process_scan() duration below was measured against std::chrono::steady_clock (real CPU time) and checked against the 1.0s-equivalent deadline budget.
+num_targets=500
+scans_processed=21600
+MISSED_DEADLINES=0
+max_latency_ms=21.1294
+real_wall_clock_elapsed_s=93.1494

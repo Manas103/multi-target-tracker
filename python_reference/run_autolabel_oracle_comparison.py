@@ -48,8 +48,11 @@ def main():
         corpus_path = str(Path(tmp) / "corpus.tsv")
         events_path = str(Path(tmp) / "events.tsv")
 
-        subprocess.run([cli_path, "export-scenarios", corpus_path, num_segments, seed], check=True)
-        subprocess.run([cli_path, "mine", events_path, num_segments, seed], check=True)
+        subprocess.run([cli_path, "export-scenarios", corpus_path, num_segments, seed], check=True,
+                       capture_output=True)
+        mined = subprocess.run([cli_path, "mine", events_path, num_segments, seed], check=True,
+                               capture_output=True, text=True)
+        print(mined.stdout, end="")
 
         cpp = cpp_hits(events_path)
         py = python_hits(corpus_path)
